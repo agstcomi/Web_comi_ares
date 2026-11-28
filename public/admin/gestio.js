@@ -3796,24 +3796,176 @@ document.addEventListener('DOMContentLoaded', () => {
     let ovTodos = [];
     let ovAdminUsers = [];
     let ovTodosRealtimeChannel = null;
+    let ovActiveDropdownAnchor = null;
+    let ovDropdownListenersBound = false;
+
+    function buildUserAvatarChipHtml(userObj, sizePx = 20, invertWhenDark = false) {
+        if (!userObj) {
+            const iconSz = Math.max(10, Math.round(sizePx * 0.58));
+            return `
+                <span class="ov-user-chip-icon" style="width:${sizePx}px;height:${sizePx}px;">
+                    <svg width="${iconSz}" height="${iconSz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="9" cy="7" r="4"></circle>
+                        <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                    </svg>
+                </span>
+            `;
+        }
+        const avatar = (userObj.avatar_url || '').trim();
+        if (avatar) {
+            return `<img src="${window.db.escapeHTML(avatar)}" alt="" class="ov-user-chip-img" style="width:${sizePx}px;height:${sizePx}px;">`;
+        }
+        const name = (userObj.display_name || userObj.email || 'U').trim();
+        const initial = name.charAt(0).toUpperCase();
+        const bg = invertWhenDark ? 'rgba(255,255,255,0.22)' : '#18181b';
+        return `<span class="ov-user-chip-initial" style="width:${sizePx}px;height:${sizePx}px;background:${bg};font-size:${Math.max(9, Math.round(sizePx * 0.5))}px;">${window.db.escapeHTML(initial)}</span>`;
+    }
 
     function populateTodoAssigneeSelect() {
-        const sel = document.getElementById('ov-todo-input-assignee');
-        if (!sel) return;
-        const prevVal = sel.value;
+        const hiddenInput = document.getElementById('ov-todo-input-assignee');
+        const btnContent = document.getElementById('ov-todo-assignee-btn-content');
+        if (!hiddenInput || !btnContent) return;
+
         const currentEmail = (currentUser && currentUser.email ? currentUser.email : '').toLowerCase();
+        const selectedEmail = (hiddenInput.value || '').trim().toLowerCase();
+        const matched = selectedEmail
+            ? ovAdminUsers.find(u => (u.email || '').toLowerCase() === selectedEmail)
+            : null;
 
-        const userOptions = ovAdminUsers.map(u => {
-            const email = (u.email || '').trim();
-            const name = (u.display_name || email.split('@')[0] || 'Usuari').trim();
-            const isMe = currentEmail && email.toLowerCase() === currentEmail;
-            return `<option value="${window.db.escapeHTML(email)}">${window.db.escapeHTML(name)}${isMe ? ' (Tu)' : ''}</option>`;
-        }).join('');
-
-        sel.innerHTML = `<option value="">Tots (Comissió)</option>${userOptions}`;
-        if (prevVal && Array.from(sel.options).some(o => o.value === prevVal)) {
-            sel.value = prevVal;
+        if (!matched) {
+            hiddenInput.value = '';
+            btnContent.innerHTML = `${buildUserAvatarChipHtml(null, 20)}<span class="ov-assignee-trigger-text">Tots (Comissió)</span>`;
+        } else {
+            const nm = (matched.display_name || matched.email.split('@')[0] || 'Usuari').trim();
+            const isMe = currentEmail && (matched.email || '').toLowerCase() === currentEmail;
+            btnContent.innerHTML = `${buildUserAvatarChipHtml(matched, 20)}<span class="ov-assignee-trigger-text">${window.db.escapeHTML(nm)}${isMe ? ' <span class="ov-me-muted">(Tu)</span>' : ''}</span>`;
         }
+    }
+
+    function closeBentoAssigneeMenu() {
+        const menu = document.getElementById('ov-bento-dropdown');
+        if (menu) {
+            menu.classList.remove('open');
+        }
+        if (ovActiveDropdownAnchor) {
+            ovActiveDropdownAnchor.classList.remove('is-open');
+            ovActiveDropdownAnchor.setAttribute('aria-expanded', 'false');
+            ovActiveDropdownAnchor = null;
+        }
+    }
+
+    function openBentoAssigneeMenu(anchorBtn, selectedEmail, onSelect) {
+        if (!anchorBtn) return;
+        if (ovActiveDropdownAnchor === anchorBtn) {
+            closeBentoAssigneeMenu();
+            return;
+        }
+        closeBentoAssigneeMenu();
+
+        let menu = document.getElementById('ov-bento-dropdown');
+        if (!menu) {
+            menu = document.createElement('div');
+            menu.id = 'ov-bento-dropdown';
+            menu.className = 'ov-bento-dropdown';
+            menu.setAttribute('role', 'listbox');
+            document.body.appendChild(menu);
+        }
+
+        if (!ovDropdownListenersBound) {
+            ovDropdownListenersBound = true;
+            document.addEventListener('mousedown', (ev) => {
+                const m = document.getElementById('ov-bento-dropdown');
+                if (!m || !m.classList.contains('open')) return;
+                if (m.contains(ev.target)) return;
+                if (ovActiveDropdownAnchor && ovActiveDropdownAnchor.contains(ev.target)) return;
+                closeBentoAssigneeMenu();
+            });
+            document.addEventListener('keydown', (ev) => {
+                if (ev.key === 'Escape') closeBentoAssigneeMenu();
+            });
+            window.addEventListener('resize', closeBentoAssigneeMenu);
+            window.addEventListener('scroll', (ev) => {
+                const m = document.getElementById('ov-bento-dropdown');
+                if (m && ev && m.contains(ev.target)) return;
+                closeBentoAssigneeMenu();
+            }, true);
+        }
+
+        const normSelected = (selectedEmail || '').trim().toLowerCase();
+        const currentEmail = (currentUser && currentUser.email ? currentUser.email : '').toLowerCase();
+        const checkIcon = `<svg class="ov-bento-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+
+        const itemsHtml = [
+            `
+                <button type="button" class="ov-bento-option ${!normSelected ? 'is-selected' : ''}" data-email="">
+                    <span class="ov-bento-option-left">
+                        ${buildUserAvatarChipHtml(null, 24)}
+                        <span class="ov-bento-option-label">Tots (Comissió)</span>
+                    </span>
+                    ${!normSelected ? checkIcon : ''}
+                </button>
+            `,
+            ...ovAdminUsers.map(u => {
+                const em = (u.email || '').trim().toLowerCase();
+                const nm = (u.display_name || em.split('@')[0] || 'Usuari').trim();
+                const isSelected = Boolean(normSelected && normSelected === em);
+                const isMe = Boolean(currentEmail && currentEmail === em);
+                return `
+                    <button type="button" class="ov-bento-option ${isSelected ? 'is-selected' : ''}" data-email="${window.db.escapeHTML(em)}">
+                        <span class="ov-bento-option-left">
+                            ${buildUserAvatarChipHtml(u, 24)}
+                            <span class="ov-bento-option-label">${window.db.escapeHTML(nm)}</span>
+                            ${isMe ? '<span class="ov-bento-me-tag">Tu</span>' : ''}
+                        </span>
+                        ${isSelected ? checkIcon : ''}
+                    </button>
+                `;
+            })
+        ].join('');
+
+        menu.innerHTML = `
+            <div class="ov-bento-dropdown-header">Responsable</div>
+            <div class="ov-bento-dropdown-list">${itemsHtml}</div>
+        `;
+
+        menu.querySelectorAll('.ov-bento-option').forEach(optBtn => {
+            optBtn.addEventListener('click', (ev) => {
+                ev.stopPropagation();
+                const chosen = optBtn.getAttribute('data-email') || '';
+                closeBentoAssigneeMenu();
+                if (typeof onSelect === 'function') onSelect(chosen);
+            });
+        });
+
+        ovActiveDropdownAnchor = anchorBtn;
+        anchorBtn.classList.add('is-open');
+        anchorBtn.setAttribute('aria-expanded', 'true');
+
+        // Position dynamically relative to viewport without clipping
+        menu.style.visibility = 'hidden';
+        menu.classList.add('open');
+
+        const rect = anchorBtn.getBoundingClientRect();
+        const menuWidth = Math.min(Math.max(rect.width, 215), window.innerWidth - 24);
+        menu.style.width = `${menuWidth}px`;
+
+        const menuHeight = menu.offsetHeight || 170;
+        let left = rect.left;
+        if (left + menuWidth > window.innerWidth - 12) {
+            left = window.innerWidth - menuWidth - 12;
+        }
+        if (left < 12) left = 12;
+
+        let top = rect.bottom + 6;
+        if (top + menuHeight > window.innerHeight - 12 && rect.top - menuHeight - 6 >= 12) {
+            top = rect.top - menuHeight - 6;
+        }
+
+        menu.style.left = `${Math.round(left)}px`;
+        menu.style.top = `${Math.round(top)}px`;
+        menu.style.visibility = '';
     }
 
     function resolveTodoAssignee(todo) {
@@ -4039,6 +4191,18 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
+        // Custom Bento assignee dropdown in new task composer
+        const btnComposerAssignee = document.getElementById('ov-todo-assignee-btn');
+        const inputComposerAssignee = document.getElementById('ov-todo-input-assignee');
+        if (btnComposerAssignee && inputComposerAssignee) {
+            btnComposerAssignee.addEventListener('click', () => {
+                openBentoAssigneeMenu(btnComposerAssignee, inputComposerAssignee.value, (chosenEmail) => {
+                    inputComposerAssignee.value = chosenEmail;
+                    populateTodoAssigneeSelect();
+                });
+            });
+        }
+
         if (todoForm) {
             todoForm.addEventListener('submit', async (e) => {
                 e.preventDefault();
@@ -4072,6 +4236,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 titleEl.value = '';
                 dateEl.value = '';
                 assigneeEl.value = '';
+                populateTodoAssigneeSelect();
+                closeBentoAssigneeMenu();
                 todoForm.classList.remove('open');
 
                 ovTodos = [newTodo, ...ovTodos];
@@ -4752,18 +4918,12 @@ document.addEventListener('DOMContentLoaded', () => {
             const isAddingSub = (ovActiveSubtaskTodoId === todo.id);
             const assigneeMeta = resolveTodoAssignee(todo);
 
-            // Build inline assignee selector options for existing users
+            // Build inline Bento assignee pill trigger
             const currentVal = assigneeMeta.user ? (assigneeMeta.user.email || '').toLowerCase() : '';
-            const selectOptionsHtml = [
-                `<option value="" ${!currentVal ? 'selected' : ''}>👥 Tots</option>`,
-                ...ovAdminUsers.map(u => {
-                    const em = (u.email || '').toLowerCase();
-                    const nm = u.display_name || em.split('@')[0];
-                    const isSelected = currentVal && currentVal === em;
-                    const isMeOpt = currentUser && currentUser.email && currentUser.email.toLowerCase() === em;
-                    return `<option value="${window.db.escapeHTML(em)}" ${isSelected ? 'selected' : ''}>👤 ${window.db.escapeHTML(nm)}${isMeOpt ? ' (Tu)' : ''}</option>`;
-                })
-            ].join('');
+            const pillLabel = assigneeMeta.isShared
+                ? 'Tots'
+                : `${assigneeMeta.label}${assigneeMeta.isMine ? ' (Tu)' : ''}`;
+            const pillChipHtml = buildUserAvatarChipHtml(assigneeMeta.user, 16, assigneeMeta.isMine);
 
             const assignedByNote = (assigneeMeta.isMine && todo.created_by && todo.created_by_email && currentUser && todo.created_by_email.toLowerCase() !== (currentUser.email || '').toLowerCase())
                 ? `<span class="ov-todo-from">de ${window.db.escapeHTML(todo.created_by)}</span>`
@@ -4799,9 +4959,11 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div class="ov-todo-body">
                             <span class="ov-todo-title ${todo.done ? 'is-done' : ''}">${window.db.escapeHTML(todo.title)}</span>
                             <div class="ov-todo-badges">
-                                <select class="ov-todo-assignee-select ${assigneeMeta.isMine ? 'is-mine' : ''}" data-todo-id="${window.db.escapeHTML(todo.id)}" title="Canviar responsable">
-                                    ${selectOptionsHtml}
-                                </select>
+                                <button type="button" class="ov-todo-assignee-pill ${assigneeMeta.isMine ? 'is-mine' : ''}" data-todo-id="${window.db.escapeHTML(todo.id)}" data-current-email="${window.db.escapeHTML(currentVal)}" aria-haspopup="listbox" aria-expanded="false" title="Canviar responsable">
+                                    ${pillChipHtml}
+                                    <span>${window.db.escapeHTML(pillLabel)}</span>
+                                    <svg class="ov-assignee-chevron" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                                </button>
                                 ${assignedByNote}
                                 ${dueFormatted ? `<span class="ov-todo-due">${window.db.escapeHTML(dueFormatted)}</span>` : ''}
                             </div>
@@ -4820,33 +4982,36 @@ document.addEventListener('DOMContentLoaded', () => {
             `;
         }).join('');
 
-        // Reassign responsible user inline
-        listEl.querySelectorAll('.ov-todo-assignee-select').forEach(sel => {
-            sel.addEventListener('change', async () => {
-                const id = sel.getAttribute('data-todo-id');
-                const selectedEmail = (sel.value || '').trim().toLowerCase();
-                const matchedUser = selectedEmail
-                    ? ovAdminUsers.find(u => (u.email || '').toLowerCase() === selectedEmail)
-                    : null;
-                const assignerProfile = currentUser ? getProfile(currentUser) : { name: 'Admin' };
+        // Reassign responsible user inline via Bento popover
+        listEl.querySelectorAll('.ov-todo-assignee-pill').forEach(pillBtn => {
+            pillBtn.addEventListener('click', () => {
+                const id = pillBtn.getAttribute('data-todo-id');
+                const currentEmail = pillBtn.getAttribute('data-current-email') || '';
+                openBentoAssigneeMenu(pillBtn, currentEmail, async (chosenEmail) => {
+                    const selectedEmail = (chosenEmail || '').trim().toLowerCase();
+                    const matchedUser = selectedEmail
+                        ? ovAdminUsers.find(u => (u.email || '').toLowerCase() === selectedEmail)
+                        : null;
+                    const assignerProfile = currentUser ? getProfile(currentUser) : { name: 'Admin' };
 
-                const applyChange = (list) => {
-                    const t = list.find(item => item.id === id);
-                    if (t) {
-                        t.assignee = matchedUser ? matchedUser.display_name : 'Tots';
-                        t.assignee_email = matchedUser ? matchedUser.email : '';
-                        t.assignee_id = matchedUser ? matchedUser.id : '';
-                        t.created_by = assignerProfile.name || t.created_by || '';
-                        t.created_by_email = (currentUser && currentUser.email) ? currentUser.email : (t.created_by_email || '');
-                    }
-                    return list;
-                };
+                    const applyChange = (list) => {
+                        const t = list.find(item => item.id === id);
+                        if (t) {
+                            t.assignee = matchedUser ? matchedUser.display_name : 'Tots';
+                            t.assignee_email = matchedUser ? matchedUser.email : '';
+                            t.assignee_id = matchedUser ? matchedUser.id : '';
+                            t.created_by = assignerProfile.name || t.created_by || '';
+                            t.created_by_email = (currentUser && currentUser.email) ? currentUser.email : (t.created_by_email || '');
+                        }
+                        return list;
+                    };
 
-                applyChange(ovTodos);
-                renderOverviewTodos();
-                ovTodos = await window.db.updateAdminTodos(applyChange);
-                renderOverviewTodos();
-                showAdminToast(matchedUser ? `Tasca assignada a ${matchedUser.display_name}` : 'Tasca assignada a Tots');
+                    applyChange(ovTodos);
+                    renderOverviewTodos();
+                    ovTodos = await window.db.updateAdminTodos(applyChange);
+                    renderOverviewTodos();
+                    showAdminToast(matchedUser ? `Tasca assignada a ${matchedUser.display_name}` : 'Tasca assignada a Tots');
+                });
             });
         });
 

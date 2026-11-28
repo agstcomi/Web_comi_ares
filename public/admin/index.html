@@ -28,7 +28,7 @@
     ">
 
     <!-- Stylesheets -->
-    <link rel="stylesheet" href="../css/styles.css?v=1.32">
+    <link rel="stylesheet" href="../css/styles.css?v=1.33">
     
     <!-- Lucide Icons CDN (F10: versió anclada) -->
     <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
@@ -339,14 +339,20 @@
                             <!-- Formulari ràpid desplegable per a nova tasca -->
                             <form class="ov-todo-composer" id="ov-todo-form">
                                 <div style="margin-bottom: 0.6rem;">
-                                    <input type="text" id="ov-todo-input-title" placeholder="Quina tasca cal fer? (Ex: Confirmar equip de so)" required style="width: 100%; padding: 0.55rem 0.75rem; border: 1px solid #d4d4d8; border-radius: 10px; font-size: 0.85rem; background: #ffffff;">
+                                    <input type="text" id="ov-todo-input-title" class="ov-composer-field" placeholder="Quina tasca cal fer? (Ex: Confirmar equip de so)" required>
                                 </div>
                                 <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
-                                    <input type="date" id="ov-todo-input-date" title="Data límit (opcional)" style="flex: 1; min-width: 130px; padding: 0.45rem 0.65rem; border: 1px solid #d4d4d8; border-radius: 10px; font-size: 0.78rem; background: #ffffff;">
-                                    <select id="ov-todo-input-assignee" title="Responsable de la tasca" style="flex: 1; min-width: 140px; padding: 0.45rem 0.65rem; border: 1px solid #d4d4d8; border-radius: 10px; font-size: 0.78rem; background: #ffffff; cursor: pointer; font-family: var(--font-body);">
-                                        <option value="">Tots (Comissió)</option>
-                                    </select>
-                                    <button type="submit" class="ov-btn-black" style="padding: 0.48rem 0.9rem;">Guardar</button>
+                                    <input type="date" id="ov-todo-input-date" class="ov-composer-field ov-composer-date" title="Data límit (opcional)">
+                                    <div class="ov-assignee-picker-wrap">
+                                        <input type="hidden" id="ov-todo-input-assignee" value="">
+                                        <button type="button" class="ov-assignee-trigger" id="ov-todo-assignee-btn" aria-haspopup="listbox" aria-expanded="false" title="Responsable de la tasca">
+                                            <span class="ov-assignee-trigger-left" id="ov-todo-assignee-btn-content">
+                                                <span>Tots (Comissió)</span>
+                                            </span>
+                                            <svg class="ov-assignee-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                                        </button>
+                                    </div>
+                                    <button type="submit" class="ov-btn-black" style="padding: 0.5rem 0.95rem; height: 37px;">Guardar</button>
                                 </div>
                             </form>
 
@@ -1291,7 +1297,7 @@
 
     <!-- Scripts -->
     <script src="/js/db.js?v=4.0" defer></script>
-    <script src="/admin/gestio.js?v=4.9" defer></script>
+    <script src="/admin/gestio.js?v=5.0" defer></script>
     <script>
         function openModal(id) {
             const el = document.getElementById(id);

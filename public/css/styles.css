@@ -5418,6 +5418,104 @@ a:focus-visible {
     display: block;
 }
 
+.ov-composer-field {
+    width: 100%;
+    padding: 0.52rem 0.75rem;
+    border: 1px solid #e4e4e7;
+    border-radius: 11px !important;
+    font-family: var(--font-body);
+    font-size: 0.84rem;
+    color: #18181b;
+    background: #ffffff;
+    outline: none;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.ov-composer-field:focus {
+    border-color: #18181b;
+    box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.06);
+}
+
+.ov-composer-date {
+    flex: 1;
+    min-width: 135px;
+    height: 37px;
+    padding: 0 0.68rem;
+    font-size: 0.78rem;
+}
+
+.ov-assignee-picker-wrap {
+    flex: 1;
+    min-width: 150px;
+    position: relative;
+}
+
+.ov-assignee-trigger {
+    width: 100%;
+    height: 37px;
+    padding: 0 0.7rem;
+    border-radius: 11px !important;
+    border: 1px solid #e4e4e7;
+    background: #ffffff;
+    color: #18181b;
+    font-family: var(--font-body);
+    font-size: 0.79rem;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: normal;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    cursor: pointer;
+    outline: none;
+    transition: all 0.16s ease;
+}
+
+.ov-assignee-trigger:hover {
+    border-color: #d4d4d8;
+    background: #fcfcfd;
+    color: #18181b;
+}
+
+.ov-assignee-trigger.is-open,
+.ov-assignee-trigger:focus-visible {
+    border-color: #18181b;
+    background: #ffffff;
+    color: #18181b;
+    box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.06);
+}
+
+.ov-assignee-trigger-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.ov-assignee-trigger-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ov-me-muted {
+    color: #71717a;
+    font-weight: 500;
+}
+
+.ov-assignee-chevron {
+    flex-shrink: 0;
+    color: #71717a;
+    transition: transform 0.18s ease;
+}
+
+.ov-assignee-trigger.is-open .ov-assignee-chevron,
+.ov-todo-assignee-pill.is-open .ov-assignee-chevron {
+    transform: rotate(180deg);
+}
+
 .ov-todo-list {
     display: flex;
     flex-direction: column;
@@ -5543,41 +5641,173 @@ a:focus-visible {
     white-space: nowrap;
 }
 
-.ov-todo-assignee-select {
-    appearance: none;
-    -webkit-appearance: none;
-    background-color: #f4f4f6;
-    color: #3f3f46;
+.ov-todo-assignee-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.34rem;
+    padding: 2px 7px 2px 4px;
+    border-radius: 999px !important;
     border: 1px solid #e4e4e7;
+    background: #f4f4f6;
+    color: #3f3f46;
     font-family: var(--font-body);
-    font-size: 0.68rem;
+    font-size: 0.69rem;
     font-weight: 700;
-    padding: 2px 20px 2px 7px;
-    border-radius: 6px !important;
-    cursor: pointer;
-    line-height: 1.35;
+    text-transform: none;
+    letter-spacing: normal;
+    line-height: 1.3;
     white-space: nowrap;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%2352525b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 6px center;
+    cursor: pointer;
+    outline: none;
     transition: all 0.15s ease;
 }
 
-.ov-todo-assignee-select:hover {
-    border-color: #a1a1aa;
-    background-color: #ebebf0;
-}
-
-.ov-todo-assignee-select.is-mine {
-    background-color: #18181b;
-    color: #ffffff;
-    border-color: #18181b;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-}
-
-.ov-todo-assignee-select.is-mine option {
-    background-color: #ffffff;
+.ov-todo-assignee-pill:hover {
+    border-color: #c4c4cc;
+    background: #ebebf0;
     color: #18181b;
+}
+
+.ov-todo-assignee-pill.is-mine {
+    background: #18181b;
+    border-color: #18181b;
+    color: #ffffff;
+}
+
+.ov-todo-assignee-pill.is-mine:hover {
+    background: #27272a;
+    border-color: #27272a;
+    color: #ffffff;
+}
+
+.ov-todo-assignee-pill.is-mine .ov-assignee-chevron {
+    color: rgba(255, 255, 255, 0.75);
+}
+
+.ov-user-chip-icon {
+    border-radius: 50%;
+    background: #e9e9ee;
+    color: #52525b;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.ov-user-chip-img {
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.ov-user-chip-initial {
+    border-radius: 50%;
+    color: #ffffff;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    line-height: 1;
+}
+
+/* Floating Bento Popover Menu */
+.ov-bento-dropdown {
+    position: fixed;
+    z-index: 99999;
+    background: #ffffff;
+    border: 1px solid #e4e4e7;
+    border-radius: 16px;
+    padding: 6px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.10), 0 2px 8px rgba(0, 0, 0, 0.04);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-4px) scale(0.98);
+    transition: opacity 0.15s ease, transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.15s ease;
+}
+
+.ov-bento-dropdown.open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
+}
+
+.ov-bento-dropdown-header {
+    font-family: var(--font-heading);
+    font-size: 0.63rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #a1a1aa;
+    padding: 5px 10px 4px;
+}
+
+.ov-bento-dropdown-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.ov-bento-option {
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: 10px !important;
+    border: none;
+    background: transparent;
+    color: #27272a;
+    font-family: var(--font-body);
+    font-size: 0.81rem;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: normal;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    cursor: pointer;
+    transition: background 0.13s ease, color 0.13s ease;
+}
+
+.ov-bento-option:hover {
+    background: #f4f4f6;
+    color: #111111;
+}
+
+.ov-bento-option.is-selected {
+    background: #f4f4f6;
+    color: #111111;
+    font-weight: 700;
+}
+
+.ov-bento-option-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-width: 0;
+}
+
+.ov-bento-option-label {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ov-bento-me-tag {
+    font-size: 0.64rem;
+    font-weight: 700;
+    background: #e4e4e7;
+    color: #3f3f46;
+    padding: 1px 6px;
+    border-radius: 999px;
+    line-height: 1.3;
+}
+
+.ov-bento-check {
+    color: #111111;
+    flex-shrink: 0;
 }
 
 .ov-todo-from {
