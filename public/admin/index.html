@@ -28,7 +28,7 @@
     ">
 
     <!-- Stylesheets -->
-    <link rel="stylesheet" href="../css/styles.css?v=1.29">
+    <link rel="stylesheet" href="../css/styles.css?v=1.32">
     
     <!-- Lucide Icons CDN (F10: versió anclada) -->
     <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
@@ -45,7 +45,16 @@
             flex-direction: column;
         }
         #login-container {
+            padding-top: 2.5rem;
             padding-bottom: 4rem;
+        }
+        #dashboard-container {
+            padding-top: calc(var(--header-height) + 2.75rem);
+        }
+        @media (max-width: 768px) {
+            #dashboard-container {
+                padding-top: 5.75rem;
+            }
         }
         @keyframes spin {
             0% { transform: rotate(0deg); }
@@ -126,13 +135,6 @@
         </div>
     </header>
 
-    <div class="page-intro container">
-        <h1>PANEL DE GESTIÓ</h1>
-        <p>
-            Administra els continguts visibles a la web oficial: notícies, programa d'actes i galeria de fotografies.
-        </p>
-    </div>
-
     <!-- Login Area -->
     <div class="container" id="login-container">
         <div class="admin-login-wrapper">
@@ -174,7 +176,7 @@
                     <span style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; letter-spacing: 0.05em;">Administració</span>
                     <span id="db-status-badge" class="db-status-badge" style="margin-top: 0; padding: 0.12rem 0.55rem; font-size: 0.65rem; border-radius: 999px;">local</span>
                 </div>
-                <h2 style="margin-bottom: 0; font-size: clamp(1.45rem, 2.6vw, 2rem); text-transform: none; letter-spacing: -0.02em;" id="user-greeting">Bon dia, Admin</h2>
+                <h2 style="margin-bottom: 0; font-size: clamp(1.45rem, 2.6vw, 2rem); text-transform: none; letter-spacing: -0.02em;" id="user-greeting">Hola, Admin</h2>
             </div>
             
             <!-- Profile Card moved to top-right (Reference UI style) -->
@@ -320,12 +322,13 @@
                         <!-- Dreta: Llistat de Tasques (Todo list) -->
                         <div class="ov-card" id="ov-card-todos">
                             <div class="ov-card-header">
-                                <h3 class="ov-card-title">
-                                    Tasques pendents
+                                <h3 class="ov-card-title" style="flex-wrap: wrap;">
+                                    <span>Tasques pendents</span>
                                     <span id="ov-todos-count-badge" style="font-size: 0.72rem; background: #f4f4f6; color: #3f3f46; padding: 2px 8px; border-radius: 999px; font-weight: 700;">0</span>
+                                    <span id="ov-todos-mine-badge" style="display: none; font-size: 0.68rem; background: #18181b; color: #ffffff; padding: 2px 8px; border-radius: 999px; font-weight: 700;"></span>
                                 </h3>
                                 <div style="display: flex; align-items: center; gap: 0.45rem;">
-                                    <button type="button" class="ov-icon-pill" id="ov-todos-filter-btn" data-filter="all">Totes</button>
+                                    <button type="button" class="ov-icon-pill" id="ov-todos-filter-btn" data-filter="all" title="Filtrar vista de tasques">Totes</button>
                                     <button type="button" class="ov-btn-black" id="ov-btn-toggle-todo-form">
                                         <i data-lucide="plus" style="width: 14px; height: 14px;"></i>
                                         <span>Afegir</span>
@@ -340,7 +343,9 @@
                                 </div>
                                 <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
                                     <input type="date" id="ov-todo-input-date" title="Data límit (opcional)" style="flex: 1; min-width: 130px; padding: 0.45rem 0.65rem; border: 1px solid #d4d4d8; border-radius: 10px; font-size: 0.78rem; background: #ffffff;">
-                                    <input type="text" id="ov-todo-input-assignee" placeholder="Responsable (Ex: Marc)" style="flex: 1; min-width: 120px; padding: 0.45rem 0.65rem; border: 1px solid #d4d4d8; border-radius: 10px; font-size: 0.78rem; background: #ffffff;">
+                                    <select id="ov-todo-input-assignee" title="Responsable de la tasca" style="flex: 1; min-width: 140px; padding: 0.45rem 0.65rem; border: 1px solid #d4d4d8; border-radius: 10px; font-size: 0.78rem; background: #ffffff; cursor: pointer; font-family: var(--font-body);">
+                                        <option value="">Tots (Comissió)</option>
+                                    </select>
                                     <button type="submit" class="ov-btn-black" style="padding: 0.48rem 0.9rem;">Guardar</button>
                                 </div>
                             </form>
@@ -1063,7 +1068,7 @@
             <form id="form-product">
                 <input type="hidden" id="product-id">
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
                     <div class="form-group">
                         <label for="product-name">Nom (Valencià)</label>
                         <input type="text" id="product-name" required placeholder="Ex. Samarreta Homenatge Ares SD">
@@ -1074,7 +1079,7 @@
                     </div>
                 </div>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 1rem;">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 1rem;">
                     <div class="form-group">
                         <label for="product-slug">Slug (URL)</label>
                         <input type="text" id="product-slug" required placeholder="camisetes">
@@ -1285,8 +1290,8 @@
     </script>
 
     <!-- Scripts -->
-    <script src="/js/db.js?v=3.9" defer></script>
-    <script src="/admin/gestio.js?v=4.6" defer></script>
+    <script src="/js/db.js?v=4.0" defer></script>
+    <script src="/admin/gestio.js?v=4.9" defer></script>
     <script>
         function openModal(id) {
             const el = document.getElementById(id);

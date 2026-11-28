@@ -708,12 +708,19 @@ Completat en PRE i pujat a `main` (PRO):
   - Disseny *Bento* net i minimalista inspirat en la referència visual aportada per l'usuari, amb barra superior de pestanyes píndola (`Resum`, `Analítica`, `Calendari`, `Tasques`) i accessos ràpids (`+ Notícia`, `Veure Web`).
   - **Calendari mensual + Pròxims actes**: s'obri automàticament al mes del pròxim esdeveniment programat, marca el dia en negre sòlid amb punts indicadors d'actes, permet filtrar per dia i editar o crear actes directament.
   - **Reserves de productes actius**: detecta automàticament productes amb `status === 'open'`, mostrant el total de menús/unitats reservades, comandes pagades vs. pendents, import total, desglossament per talla/menú i les últimes reserves amb avatar d'inicials.
-  - **Llistat de tasques compartit (*Todo list*)**: sincronitzat al núvol a Supabase (`event-config-admin-todos`) amb caselles de verificació negres arrodonides, data límit en pastís àmbar, responsable i subtasques desplegables.
-* **Salutació Horària i Perfil d'Usuari Superior**:
-  - Salutació automàtica segons la franja horària d'`Europe/Madrid` (`Bon matí, <Nom>`, `Bona vesprada, <Nom>`, `Bona nit, <Nom>`).
+  - **Llistat de tasques compartit (*Todo list*) amb Assignació d'Usuaris Reals i Temps Real**:
+    - Creat l'RPC segur `public.get_admin_users()` (`SECURITY DEFINER`, restringit a `authenticated`) que obté dinàmicament tots els usuaris confirmats de `auth.users` (actualment `Andreu` i `Marc`, i qualsevol nou usuari que es done d'alta en el futur).
+    - Selector desplegable de responsable tant al formulari de nova tasca (`#ov-todo-input-assignee`) com directament sobre cada targeta de tasca (`.ov-todo-assignee-select`) per reassignar amb un clic entre `Tots` i els usuaris existents.
+    - Sincronització atòmica (`updateAdminTodos`) sobre `event-config-admin-todos` i canal **Supabase Realtime** (`ov-admin-todos-live`) perquè quan un usuari (ex. Andreu) assigna una tasca a un altre (ex. Marc), aparega automàticament i destacada (`is-assigned-me`, comptador `N per a tu`, nota `de Andreu` i filtre `Totes` / `Les meues` / `Pendents`) al dashboard del destinatari.
+* **Salutació i Perfil d'Usuari Superior**:
+  - Salutació unificada `Hola, <Nom>` i eliminat el bloc introductori superior (`PANEL DE GESTIÓ`) a `public/admin/index.html` per a una capçalera més neta i directa.
   - Targeta d'usuari (avatar, nom, correu i botó de tancar sessió) reubicada a la cantonada superior dreta en format càpsula arrodonida.
 * **Tracker Propi d'Analítica Web Sense Galetes (`public/js/main.js`, `public/js/db.js`, Supabase `site_analytics_daily` + RPC `track_web_event`)**:
   - Seguiment lleuger i respectuós amb el RGPD (0 cookies) d'impressions de pàgina, visitants únics diaris (% mòbil vs. PC) i clics classificats, agregats en 1 fila diària a Supabase per minimitzar l'egress.
+* **Correcció d'Encaix i Solapaments en Vista Mòbil del Dashboard (`public/css/styles.css`, `public/admin/gestio.js`, `public/admin/index.html`)**:
+  - **Reserves de productes actius (`.ov-prod-top`)**: evitat el solapament de `"N comandes · X €"` damunt del comptador `"MENÚS RESERVATS"` amb `overflow: hidden` a `.ov-prod-info`, `white-space: nowrap` per element a `.ov-prod-sub` i, en mòbil (`max-width: 640px`), títol de fins a 2 línies i comptador en fila inferior tipus càpsula al 100% d'amplada.
+  - **Tasques pendents (`.ov-todo-card`)**: agrupat títol i etiquetes dins `.ov-todo-body` perquè en mòbil el text de la tasca ocupe tota l'amplada sense comprimir-se verticalment i les insígnies de responsable/data s'apilen netament a sota, amb alineació superior (`flex-start`) per a caselles i subtasques.
+  - **Calendari, pestanyes píndola i analítica en mòbil**: eliminat el `gap` i `border-radius: 100px !important` heretat de `button` en `.ov-cal-day` i `.ov-check-btn`, graella de 4 columnes iguals per a `.ov-pill-tabs` i barres d'analítica compactes sense desbordament. Cache-busting a `styles.css?v=1.30` i `gestio.js?v=4.7`.
 
 ---
 

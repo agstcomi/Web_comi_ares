@@ -193,22 +193,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function getTimeBasedGreeting(name) {
-        let hour = new Date().getHours();
-        try {
-            hour = parseInt(new Intl.DateTimeFormat('en-GB', {
-                hour: '2-digit',
-                hour12: false,
-                timeZone: 'Europe/Madrid'
-            }).format(new Date()), 10);
-        } catch (e) {}
-
-        if (hour >= 6 && hour < 14) {
-            return `Bon matí, ${name}`;
-        } else if (hour >= 14 && hour < 21) {
-            return `Bona vesprada, ${name}`;
-        } else {
-            return `Bona nit, ${name}`;
-        }
+        return `Hola, ${name}`;
     }
 
     async function showDashboard(user) {
@@ -1167,6 +1152,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 const profileAvatar = document.querySelector('.admin-profile-avatar img');
                 if (profileName) profileName.textContent = name;
                 if (profileAvatar) profileAvatar.src = avatarUrl || "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&q=80&w=100";
+
+                if (window.db && typeof window.db.getAdminUsers === 'function') {
+                    ovAdminUsers = await window.db.getAdminUsers().catch(() => ovAdminUsers);
+                    populateTodoAssigneeSelect();
+                    renderOverviewTodos();
+                }
 
                 alert("Perfil actualitzat correctament.");
             } catch (err) {
@@ -3799,10 +3790,75 @@ document.addEventListener('DOMContentLoaded', () => {
     let ovCalMonth = null; // 0-indexed
     let ovFilterDate = null; // YYYY-MM-DD when user clicks a specific day
     let ovEventsScope = 'upcoming'; // 'upcoming' | 'all'
-    let ovTodoFilter = 'all'; // 'all' | 'pending'
+    let ovTodoFilter = 'all'; // 'all' | 'mine' | 'pending'
     let ovActiveSubtaskTodoId = null;
     let ovCachedEvents = [];
     let ovTodos = [];
+    let ovAdminUsers = [];
+    let ovTodosRealtimeChannel = null;
+
+    function populateTodoAssigneeSelect() {
+        const sel = document.getElementById('ov-todo-input-assignee');
+        if (!sel) return;
+        const prevVal = sel.value;
+        const currentEmail = (currentUser && currentUser.email ? currentUser.email : '').toLowerCase();
+
+        const userOptions = ovAdminUsers.map(u => {
+            const email = (u.email || '').trim();
+            const name = (u.display_name || email.split('@')[0] || 'Usuari').trim();
+            const isMe = currentEmail && email.toLowerCase() === currentEmail;
+            return `<option value="${window.db.escapeHTML(email)}">${window.db.escapeHTML(name)}${isMe ? ' (Tu)' : ''}</option>`;
+        }).join('');
+
+        sel.innerHTML = `<option value="">Tots (Comissió)</option>${userOptions}`;
+        if (prevVal && Array.from(sel.options).some(o => o.value === prevVal)) {
+            sel.value = prevVal;
+        }
+    }
+
+    function resolveTodoAssignee(todo) {
+        if (!todo) return { user: null, label: 'Tots', email: '', id: '', isShared: true, isMine: false };
+        const rawName = (todo.assignee || '').trim();
+        const rawEmail = (todo.assignee_email || '').trim().toLowerCase();
+        const rawId = (todo.assignee_id || '').trim();
+
+        if (!rawName && !rawEmail && !rawId) {
+            return { user: null, label: 'Tots', email: '', id: '', isShared: true, isMine: false };
+        }
+        const lowerName = rawName.toLowerCase();
+        if (!rawEmail && !rawId && (lowerName === 'tots' || lowerName === 'comissió' || lowerName === 'comissio')) {
+            return { user: null, label: 'Tots', email: '', id: '', isShared: true, isMine: false };
+        }
+
+        const matchedUser = ovAdminUsers.find(u =>
+            (rawId && u.id === rawId) ||
+            (rawEmail && (u.email || '').toLowerCase() === rawEmail) ||
+            (lowerName && (u.display_name || '').trim().toLowerCase() === lowerName)
+        ) || null;
+
+        const currentEmail = (currentUser && currentUser.email ? currentUser.email : '').toLowerCase();
+        const currentId = currentUser && currentUser.id ? String(currentUser.id) : '';
+        const currentName = currentUser ? (getProfile(currentUser).name || '').trim().toLowerCase() : '';
+
+        const resolvedEmail = matchedUser ? (matchedUser.email || '').toLowerCase() : rawEmail;
+        const resolvedId = matchedUser ? String(matchedUser.id || '') : rawId;
+        const resolvedLabel = matchedUser ? (matchedUser.display_name || rawName) : (rawName || rawEmail);
+
+        const isMine = Boolean(
+            (currentId && resolvedId && currentId === resolvedId) ||
+            (currentEmail && resolvedEmail && currentEmail === resolvedEmail) ||
+            (currentName && resolvedLabel && currentName === resolvedLabel.trim().toLowerCase())
+        );
+
+        return {
+            user: matchedUser,
+            label: resolvedLabel || 'Tots',
+            email: resolvedEmail,
+            id: resolvedId,
+            isShared: false,
+            isMine
+        };
+    }
 
     const MONTHS_CA = ['Gener', 'Febrer', 'Març', 'Abril', 'Maig', 'Juny', 'Juliol', 'Agost', 'Setembre', 'Octubre', 'Novembre', 'Desembre'];
     const MONTHS_SHORT_CA = ['gen.', 'febr.', 'març', 'abr.', 'maig', 'juny', 'jul.', 'ag.', 'set.', 'oct.', 'nov.', 'des.'];
@@ -3992,35 +4048,103 @@ document.addEventListener('DOMContentLoaded', () => {
                 const title = (titleEl.value || '').trim();
                 if (!title) return;
 
+                const selectedEmail = (assigneeEl.value || '').trim().toLowerCase();
+                const matchedUser = selectedEmail
+                    ? ovAdminUsers.find(u => (u.email || '').toLowerCase() === selectedEmail)
+                    : null;
+
+                const creatorProfile = currentUser ? getProfile(currentUser) : { name: 'Admin' };
+
                 const newTodo = {
                     id: 'todo-' + Date.now(),
                     title,
                     done: false,
                     due_date: dateEl.value || '',
-                    assignee: (assigneeEl.value || '').trim(),
+                    assignee: matchedUser ? matchedUser.display_name : 'Tots',
+                    assignee_email: matchedUser ? matchedUser.email : '',
+                    assignee_id: matchedUser ? matchedUser.id : '',
+                    created_by: creatorProfile.name || '',
+                    created_by_email: (currentUser && currentUser.email) ? currentUser.email : '',
                     subtasks: [],
                     created_at: new Date().toISOString()
                 };
 
-                ovTodos.unshift(newTodo);
                 titleEl.value = '';
                 dateEl.value = '';
                 assigneeEl.value = '';
                 todoForm.classList.remove('open');
+
+                ovTodos = [newTodo, ...ovTodos];
                 renderOverviewTodos();
-                await window.db.saveAdminTodos(ovTodos);
+
+                ovTodos = await window.db.updateAdminTodos(latest => {
+                    const filtered = latest.filter(t => t.id !== newTodo.id);
+                    return [newTodo, ...filtered];
+                });
+                renderOverviewTodos();
             });
         }
 
-        // Todo filter toggle (Totes | Pendents)
+        // Todo filter toggle (Totes | Les meues | Pendents)
         const btnTodoFilter = document.getElementById('ov-todos-filter-btn');
         if (btnTodoFilter) {
             btnTodoFilter.addEventListener('click', () => {
-                ovTodoFilter = (ovTodoFilter === 'all') ? 'pending' : 'all';
-                btnTodoFilter.textContent = (ovTodoFilter === 'all') ? 'Totes' : 'Pendents';
+                const order = ['all', 'mine', 'pending'];
+                const labels = { all: 'Totes', mine: 'Les meues', pending: 'Pendents' };
+                const nextIdx = (order.indexOf(ovTodoFilter) + 1) % order.length;
+                ovTodoFilter = order[nextIdx];
+                btnTodoFilter.textContent = labels[ovTodoFilter];
                 renderOverviewTodos();
             });
         }
+
+        // Real-time cloud sync of tasks across users (e.g. Andreu -> Marc)
+        if (!ovTodosRealtimeChannel && window.db && window.db.isSupabaseConfigured && window.db.isSupabaseConfigured() && window.db.supabase) {
+            try {
+                ovTodosRealtimeChannel = window.db.supabase
+                    .channel('ov-admin-todos-live')
+                    .on(
+                        'postgres_changes',
+                        { event: '*', schema: 'public', table: 'events', filter: 'id=eq.event-config-admin-todos' },
+                        async (payload) => {
+                            try {
+                                if (payload && payload.new && payload.new.long_description) {
+                                    const parsed = JSON.parse(payload.new.long_description);
+                                    if (Array.isArray(parsed)) {
+                                        ovTodos = parsed;
+                                        localStorage.setItem('ares_admin_todos', JSON.stringify(parsed));
+                                        renderOverviewTodos();
+                                        return;
+                                    }
+                                }
+                                ovTodos = await window.db.getAdminTodos();
+                                renderOverviewTodos();
+                            } catch (err) {}
+                        }
+                    )
+                    .subscribe();
+            } catch (e) {}
+        }
+
+        // Refresh todos & users when switching back to browser tab
+        document.addEventListener('visibilitychange', async () => {
+            if (document.visibilityState === 'visible' && currentUser) {
+                try {
+                    const [freshTodos, freshUsers] = await Promise.all([
+                        window.db.getAdminTodos().catch(() => null),
+                        window.db.getAdminUsers ? window.db.getAdminUsers().catch(() => null) : Promise.resolve(null)
+                    ]);
+                    if (Array.isArray(freshUsers) && freshUsers.length > 0) {
+                        ovAdminUsers = freshUsers;
+                        populateTodoAssigneeSelect();
+                    }
+                    if (Array.isArray(freshTodos)) {
+                        ovTodos = freshTodos;
+                        renderOverviewTodos();
+                    }
+                } catch (e) {}
+            }
+        });
 
         // Live refresh of Web Analytics when another tab browses/clicks on the website
         if (typeof BroadcastChannel !== 'undefined') {
@@ -4038,13 +4162,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function loadOverviewDashboard() {
         try {
-            const [rawEvents, products, reservations, todos, analytics] = await Promise.all([
+            const [rawEvents, products, reservations, todos, adminUsers, analytics] = await Promise.all([
                 window.db.getEvents().catch(() => []),
                 window.db.getProducts().catch(() => []),
                 window.db.getReservations().catch(() => []),
                 window.db.getAdminTodos().catch(() => []),
+                window.db.getAdminUsers ? window.db.getAdminUsers().catch(() => []) : Promise.resolve([]),
                 window.db.getWebAnalytics ? window.db.getWebAnalytics(7).catch(() => null) : Promise.resolve(null)
             ]);
+
+            if (Array.isArray(adminUsers) && adminUsers.length > 0) {
+                ovAdminUsers = adminUsers;
+            }
+            populateTodoAssigneeSelect();
 
             ovCachedEvents = (rawEvents || [])
                 .filter(e => e && e.id && !e.id.includes('config') && e.category !== 'config' && e.date !== '2099-12-31')
@@ -4484,12 +4614,12 @@ document.addEventListener('DOMContentLoaded', () => {
                             <div class="ov-prod-name">${window.db.escapeHTML(prod.name || 'Producte Actiu')}</div>
                             <div class="ov-prod-sub">
                                 <span style="display: inline-flex; align-items: center; gap: 4px; color: #15803d; font-weight: 700;">
-                                    <span style="width: 7px; height: 7px; border-radius: 50%; background: #16a34a; display: inline-block;"></span>
+                                    <span style="width: 7px; height: 7px; border-radius: 50%; background: #16a34a; display: inline-block; flex-shrink: 0;"></span>
                                     Actiu
                                 </span>
-                                <span>·</span>
+                                <span class="ov-prod-sep">·</span>
                                 <span>${matchingOrders} ${matchingOrders === 1 ? 'comanda' : 'comandes'}</span>
-                                <span>·</span>
+                                <span class="ov-prod-sep">·</span>
                                 <span>${totalEuros.toFixed(0)} €</span>
                             </div>
                         </div>
@@ -4567,16 +4697,42 @@ document.addEventListener('DOMContentLoaded', () => {
     function renderOverviewTodos() {
         const listEl = document.getElementById('ov-todos-list');
         const countBadge = document.getElementById('ov-todos-count-badge');
+        const mineBadge = document.getElementById('ov-todos-mine-badge');
         if (!listEl) return;
 
         const pendingCount = ovTodos.filter(t => !t.done).length;
+        const myPendingCount = ovTodos.filter(t => !t.done && resolveTodoAssignee(t).isMine).length;
+
         if (countBadge) {
             countBadge.textContent = `${pendingCount} ${pendingCount === 1 ? 'pendent' : 'pendents'}`;
         }
+        if (mineBadge) {
+            if (myPendingCount > 0) {
+                mineBadge.style.display = 'inline-flex';
+                mineBadge.textContent = `${myPendingCount} per a tu`;
+            } else {
+                mineBadge.style.display = 'none';
+            }
+        }
 
-        const visibleTodos = ovTodoFilter === 'pending'
-            ? ovTodos.filter(t => !t.done)
-            : ovTodos;
+        let filteredTodos = ovTodos;
+        if (ovTodoFilter === 'pending') {
+            filteredTodos = ovTodos.filter(t => !t.done);
+        } else if (ovTodoFilter === 'mine') {
+            filteredTodos = ovTodos.filter(t => {
+                const meta = resolveTodoAssignee(t);
+                return meta.isMine || meta.isShared;
+            });
+        }
+
+        // Prioritize unfinished tasks assigned directly to the logged-in user at the top
+        const visibleTodos = [...filteredTodos].sort((a, b) => {
+            if (Boolean(a.done) !== Boolean(b.done)) return a.done ? 1 : -1;
+            const aMine = resolveTodoAssignee(a).isMine ? 1 : 0;
+            const bMine = resolveTodoAssignee(b).isMine ? 1 : 0;
+            if (!a.done && aMine !== bMine) return bMine - aMine;
+            return 0;
+        });
 
         if (visibleTodos.length === 0) {
             listEl.innerHTML = `
@@ -4594,6 +4750,24 @@ document.addEventListener('DOMContentLoaded', () => {
             const subtasks = Array.isArray(todo.subtasks) ? todo.subtasks : [];
             const dueFormatted = formatTodoShortDate(todo.due_date);
             const isAddingSub = (ovActiveSubtaskTodoId === todo.id);
+            const assigneeMeta = resolveTodoAssignee(todo);
+
+            // Build inline assignee selector options for existing users
+            const currentVal = assigneeMeta.user ? (assigneeMeta.user.email || '').toLowerCase() : '';
+            const selectOptionsHtml = [
+                `<option value="" ${!currentVal ? 'selected' : ''}>👥 Tots</option>`,
+                ...ovAdminUsers.map(u => {
+                    const em = (u.email || '').toLowerCase();
+                    const nm = u.display_name || em.split('@')[0];
+                    const isSelected = currentVal && currentVal === em;
+                    const isMeOpt = currentUser && currentUser.email && currentUser.email.toLowerCase() === em;
+                    return `<option value="${window.db.escapeHTML(em)}" ${isSelected ? 'selected' : ''}>👤 ${window.db.escapeHTML(nm)}${isMeOpt ? ' (Tu)' : ''}</option>`;
+                })
+            ].join('');
+
+            const assignedByNote = (assigneeMeta.isMine && todo.created_by && todo.created_by_email && currentUser && todo.created_by_email.toLowerCase() !== (currentUser.email || '').toLowerCase())
+                ? `<span class="ov-todo-from">de ${window.db.escapeHTML(todo.created_by)}</span>`
+                : '';
 
             const subtasksHtml = subtasks.length > 0 ? `
                 <div class="ov-subtodo-list">
@@ -4610,21 +4784,28 @@ document.addEventListener('DOMContentLoaded', () => {
             ` : '';
 
             const subComposerHtml = isAddingSub ? `
-                <div style="margin-top: 0.55rem; padding-left: 1.75rem; display: flex; gap: 0.4rem;">
-                    <input type="text" class="ov-subtodo-input" data-todo-id="${window.db.escapeHTML(todo.id)}" placeholder="Nova subtasca..." style="flex: 1; padding: 0.35rem 0.6rem; font-size: 0.78rem; border: 1px solid #d4d4d8; border-radius: 8px; background: #ffffff;">
-                    <button type="button" class="ov-btn-black btn-save-subtodo" data-todo-id="${window.db.escapeHTML(todo.id)}" style="padding: 0.32rem 0.7rem; font-size: 0.72rem;">Afegir</button>
+                <div class="ov-subtodo-composer">
+                    <input type="text" class="ov-subtodo-input" data-todo-id="${window.db.escapeHTML(todo.id)}" placeholder="Nova subtasca..." style="flex: 1; min-width: 0; padding: 0.35rem 0.6rem; font-size: 0.78rem; border: 1px solid #d4d4d8; border-radius: 8px; background: #ffffff;">
+                    <button type="button" class="ov-btn-black btn-save-subtodo" data-todo-id="${window.db.escapeHTML(todo.id)}" style="padding: 0.32rem 0.7rem; font-size: 0.72rem; flex-shrink: 0;">Afegir</button>
                 </div>
             ` : '';
 
             return `
-                <div class="ov-todo-card ${subtasks.length > 0 ? 'has-subtasks' : ''}">
+                <div class="ov-todo-card ${subtasks.length > 0 ? 'has-subtasks' : ''} ${assigneeMeta.isMine && !todo.done ? 'is-assigned-me' : ''}">
                     <div class="ov-todo-main">
                         <button type="button" class="ov-check-btn btn-toggle-todo ${todo.done ? 'is-done' : ''}" data-todo-id="${window.db.escapeHTML(todo.id)}" aria-label="Marcar tasca com a feta">
                             ${checkSvg}
                         </button>
-                        <span class="ov-todo-title ${todo.done ? 'is-done' : ''}">${window.db.escapeHTML(todo.title)}</span>
-                        ${todo.assignee ? `<span class="ov-todo-assignee">${window.db.escapeHTML(todo.assignee)}</span>` : ''}
-                        ${dueFormatted ? `<span class="ov-todo-due">${window.db.escapeHTML(dueFormatted)}</span>` : ''}
+                        <div class="ov-todo-body">
+                            <span class="ov-todo-title ${todo.done ? 'is-done' : ''}">${window.db.escapeHTML(todo.title)}</span>
+                            <div class="ov-todo-badges">
+                                <select class="ov-todo-assignee-select ${assigneeMeta.isMine ? 'is-mine' : ''}" data-todo-id="${window.db.escapeHTML(todo.id)}" title="Canviar responsable">
+                                    ${selectOptionsHtml}
+                                </select>
+                                ${assignedByNote}
+                                ${dueFormatted ? `<span class="ov-todo-due">${window.db.escapeHTML(dueFormatted)}</span>` : ''}
+                            </div>
+                        </div>
                         <button type="button" class="ov-todo-del btn-del-todo" data-todo-id="${window.db.escapeHTML(todo.id)}" title="Eliminar tasca">&times;</button>
                     </div>
                     ${subtasksHtml}
@@ -4639,15 +4820,51 @@ document.addEventListener('DOMContentLoaded', () => {
             `;
         }).join('');
 
+        // Reassign responsible user inline
+        listEl.querySelectorAll('.ov-todo-assignee-select').forEach(sel => {
+            sel.addEventListener('change', async () => {
+                const id = sel.getAttribute('data-todo-id');
+                const selectedEmail = (sel.value || '').trim().toLowerCase();
+                const matchedUser = selectedEmail
+                    ? ovAdminUsers.find(u => (u.email || '').toLowerCase() === selectedEmail)
+                    : null;
+                const assignerProfile = currentUser ? getProfile(currentUser) : { name: 'Admin' };
+
+                const applyChange = (list) => {
+                    const t = list.find(item => item.id === id);
+                    if (t) {
+                        t.assignee = matchedUser ? matchedUser.display_name : 'Tots';
+                        t.assignee_email = matchedUser ? matchedUser.email : '';
+                        t.assignee_id = matchedUser ? matchedUser.id : '';
+                        t.created_by = assignerProfile.name || t.created_by || '';
+                        t.created_by_email = (currentUser && currentUser.email) ? currentUser.email : (t.created_by_email || '');
+                    }
+                    return list;
+                };
+
+                applyChange(ovTodos);
+                renderOverviewTodos();
+                ovTodos = await window.db.updateAdminTodos(applyChange);
+                renderOverviewTodos();
+                showAdminToast(matchedUser ? `Tasca assignada a ${matchedUser.display_name}` : 'Tasca assignada a Tots');
+            });
+        });
+
         // Main todo toggle
         listEl.querySelectorAll('.btn-toggle-todo').forEach(btn => {
             btn.addEventListener('click', async () => {
                 const id = btn.getAttribute('data-todo-id');
                 const target = ovTodos.find(t => t.id === id);
                 if (target) {
-                    target.done = !target.done;
+                    const newDone = !target.done;
+                    target.done = newDone;
                     renderOverviewTodos();
-                    await window.db.saveAdminTodos(ovTodos);
+                    ovTodos = await window.db.updateAdminTodos(list => {
+                        const item = list.find(x => x.id === id);
+                        if (item) item.done = newDone;
+                        return list;
+                    });
+                    renderOverviewTodos();
                 }
             });
         });
@@ -4658,7 +4875,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 const id = btn.getAttribute('data-todo-id');
                 ovTodos = ovTodos.filter(t => t.id !== id);
                 renderOverviewTodos();
-                await window.db.saveAdminTodos(ovTodos);
+                ovTodos = await window.db.updateAdminTodos(list => list.filter(t => t.id !== id));
+                renderOverviewTodos();
             });
         });
 
@@ -4671,9 +4889,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (parent && Array.isArray(parent.subtasks)) {
                     const sub = parent.subtasks.find(s => s.id === subId);
                     if (sub) {
-                        sub.done = !sub.done;
+                        const newDone = !sub.done;
+                        sub.done = newDone;
                         renderOverviewTodos();
-                        await window.db.saveAdminTodos(ovTodos);
+                        ovTodos = await window.db.updateAdminTodos(list => {
+                            const p = list.find(x => x.id === todoId);
+                            if (p && Array.isArray(p.subtasks)) {
+                                const s = p.subtasks.find(y => y.id === subId);
+                                if (s) s.done = newDone;
+                            }
+                            return list;
+                        });
+                        renderOverviewTodos();
                     }
                 }
             });
@@ -4688,7 +4915,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (parent && Array.isArray(parent.subtasks)) {
                     parent.subtasks = parent.subtasks.filter(s => s.id !== subId);
                     renderOverviewTodos();
-                    await window.db.saveAdminTodos(ovTodos);
+                    ovTodos = await window.db.updateAdminTodos(list => {
+                        const p = list.find(x => x.id === todoId);
+                        if (p && Array.isArray(p.subtasks)) {
+                            p.subtasks = p.subtasks.filter(s => s.id !== subId);
+                        }
+                        return list;
+                    });
+                    renderOverviewTodos();
                 }
             });
         });
@@ -4711,13 +4945,24 @@ document.addEventListener('DOMContentLoaded', () => {
             const inp = listEl.querySelector(`.ov-subtodo-input[data-todo-id="${todoId}"]`);
             const val = inp ? inp.value.trim() : '';
             if (!val) return;
+            const newSub = { id: 'sub-' + Date.now(), title: val, done: false };
             const parent = ovTodos.find(t => t.id === todoId);
             if (parent) {
                 if (!Array.isArray(parent.subtasks)) parent.subtasks = [];
-                parent.subtasks.push({ id: 'sub-' + Date.now(), title: val, done: false });
+                parent.subtasks.push(newSub);
                 ovActiveSubtaskTodoId = null;
                 renderOverviewTodos();
-                await window.db.saveAdminTodos(ovTodos);
+                ovTodos = await window.db.updateAdminTodos(list => {
+                    const p = list.find(x => x.id === todoId);
+                    if (p) {
+                        if (!Array.isArray(p.subtasks)) p.subtasks = [];
+                        if (!p.subtasks.some(s => s.id === newSub.id)) {
+                            p.subtasks.push(newSub);
+                        }
+                    }
+                    return list;
+                });
+                renderOverviewTodos();
             }
         };
 

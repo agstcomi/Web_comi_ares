@@ -5054,12 +5054,16 @@ a:focus-visible {
 
 .ov-cal-day {
     aspect-ratio: 1;
-    border-radius: 11px;
+    border-radius: 11px !important;
     background: #f4f4f6;
     border: 1px solid transparent;
     color: #27272a;
     font-size: 0.8rem;
     font-weight: 600;
+    line-height: 1;
+    letter-spacing: normal;
+    text-transform: none;
+    gap: 2px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -5264,6 +5268,7 @@ a:focus-visible {
 .ov-prod-info {
     flex: 1;
     min-width: 0;
+    overflow: hidden;
 }
 
 .ov-prod-name {
@@ -5280,8 +5285,14 @@ a:focus-visible {
     color: #71717a;
     display: flex;
     align-items: center;
-    gap: 0.45rem;
-    margin-top: 2px;
+    flex-wrap: wrap;
+    column-gap: 0.4rem;
+    row-gap: 0.15rem;
+    margin-top: 3px;
+}
+
+.ov-prod-sub > span {
+    white-space: nowrap;
 }
 
 .ov-prod-counter {
@@ -5432,10 +5443,37 @@ a:focus-visible {
     background: #fcfcfd;
 }
 
+.ov-todo-card.is-assigned-me {
+    border-color: #d4d4d8;
+    background: linear-gradient(90deg, rgba(24, 24, 27, 0.025) 0%, #ffffff 55%);
+    box-shadow: inset 3px 0 0 #18181b;
+}
+
 .ov-todo-main {
     display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+}
+
+.ov-todo-main > .ov-check-btn {
+    margin-top: 2px;
+}
+
+.ov-todo-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
     align-items: center;
-    gap: 0.7rem;
+    justify-content: space-between;
+    gap: 0.4rem 0.7rem;
+    flex-wrap: wrap;
+}
+
+.ov-todo-badges {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-wrap: wrap;
 }
 
 .ov-check-btn {
@@ -5443,7 +5481,8 @@ a:focus-visible {
     height: 20px;
     min-width: 20px;
     padding: 0;
-    border-radius: 6px;
+    gap: 0;
+    border-radius: 6px !important;
     border: 1.5px solid #d4d4d8;
     background: #ffffff;
     color: transparent;
@@ -5451,6 +5490,7 @@ a:focus-visible {
     align-items: center;
     justify-content: center;
     cursor: pointer;
+    flex-shrink: 0;
     transition: all 0.15s ease;
 }
 
@@ -5466,11 +5506,12 @@ a:focus-visible {
 }
 
 .ov-todo-title {
-    flex: 1;
+    flex: 1 1 150px;
+    min-width: 0;
     font-size: 0.86rem;
     font-weight: 600;
     color: #18181b;
-    line-height: 1.35;
+    line-height: 1.38;
     word-break: break-word;
 }
 
@@ -5502,18 +5543,67 @@ a:focus-visible {
     white-space: nowrap;
 }
 
+.ov-todo-assignee-select {
+    appearance: none;
+    -webkit-appearance: none;
+    background-color: #f4f4f6;
+    color: #3f3f46;
+    border: 1px solid #e4e4e7;
+    font-family: var(--font-body);
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 2px 20px 2px 7px;
+    border-radius: 6px !important;
+    cursor: pointer;
+    line-height: 1.35;
+    white-space: nowrap;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%2352525b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 6px center;
+    transition: all 0.15s ease;
+}
+
+.ov-todo-assignee-select:hover {
+    border-color: #a1a1aa;
+    background-color: #ebebf0;
+}
+
+.ov-todo-assignee-select.is-mine {
+    background-color: #18181b;
+    color: #ffffff;
+    border-color: #18181b;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+}
+
+.ov-todo-assignee-select.is-mine option {
+    background-color: #ffffff;
+    color: #18181b;
+}
+
+.ov-todo-from {
+    font-size: 0.66rem;
+    color: #71717a;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
 .ov-todo-del {
     width: 24px;
     height: 24px;
+    min-width: 24px;
     padding: 0;
+    gap: 0;
+    font-size: 1.05rem;
+    line-height: 1;
     border: none;
     background: transparent;
     color: #a1a1aa;
-    border-radius: 6px;
+    border-radius: 6px !important;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
     opacity: 0.65;
 }
 
@@ -5531,9 +5621,17 @@ a:focus-visible {
     gap: 0.42rem;
 }
 
+.ov-subtodo-composer {
+    margin-top: 0.55rem;
+    padding-left: 1.75rem;
+    display: flex;
+    gap: 0.4rem;
+    align-items: center;
+}
+
 .ov-subtodo-row {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 0.55rem;
 }
 
@@ -5541,12 +5639,16 @@ a:focus-visible {
     width: 17px;
     height: 17px;
     min-width: 17px;
-    border-radius: 5px;
+    border-radius: 5px !important;
+    margin-top: 2px;
 }
 
 .ov-subtodo-text {
     flex: 1;
+    min-width: 0;
     font-size: 0.8rem;
+    line-height: 1.35;
+    word-break: break-word;
     color: #3f3f46;
 }
 
@@ -5755,7 +5857,224 @@ a:focus-visible {
     }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 640px) {
+    #dashboard-container.container {
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+
+    .admin-top-bar {
+        gap: 0.85rem;
+        padding-bottom: 1.1rem;
+    }
+
+    .admin-profile-card {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .admin-profile-clickable {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .admin-layout {
+        margin-top: 1.35rem;
+    }
+
+    .ov-topbar {
+        gap: 0.65rem;
+        margin-bottom: 1rem;
+    }
+
+    .ov-pill-tabs {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        padding: 3px;
+    }
+
+    .ov-pill-tab {
+        padding: 0.42rem 0.25rem;
+        font-size: 0.75rem;
+        text-align: center;
+        white-space: nowrap;
+        justify-content: center;
+    }
+
+    .ov-quick-actions {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.5rem;
+    }
+
+    .ov-quick-actions .ov-icon-pill {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .ov-top-frame,
+    .ov-analytics-section {
+        padding: 8px;
+        border-radius: 22px;
+        gap: 8px;
+    }
+
+    .ov-bottom-grid {
+        gap: 10px;
+        margin-top: 10px;
+    }
+
+    .ov-card {
+        padding: 1.05rem 1rem;
+        border-radius: 18px;
+    }
+
+    .ov-card-header {
+        gap: 0.55rem;
+        margin-bottom: 0.9rem;
+    }
+
+    .ov-card-title {
+        font-size: 1rem;
+    }
+
+    /* Calendar & Events mobile refinements */
+    .ov-cal-weekdays,
+    .ov-cal-days {
+        gap: 4px;
+    }
+
+    .ov-cal-day {
+        font-size: 0.76rem;
+        border-radius: 9px !important;
+    }
+
+    .ov-event-item {
+        align-items: flex-start;
+        padding: 0.75rem 0.85rem;
+        gap: 0.75rem;
+    }
+
+    .ov-event-title {
+        white-space: normal;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        line-height: 1.3;
+    }
+
+    .ov-meta-item svg {
+        flex-shrink: 0;
+    }
+
+    /* Active Products & Reservations mobile layout (no text overlap) */
+    .ov-prod-highlight {
+        padding: 0.85rem 0.9rem;
+    }
+
+    .ov-prod-top {
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 0.75rem;
+    }
+
+    .ov-prod-info {
+        flex: 1 1 calc(100% - 64px);
+        min-width: 0;
+    }
+
+    .ov-prod-name {
+        white-space: normal;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        line-height: 1.28;
+    }
+
+    .ov-prod-counter {
+        flex: 1 1 100%;
+        width: 100%;
+        display: flex;
+        flex-direction: row-reverse;
+        align-items: center;
+        justify-content: space-between;
+        background: #ffffff;
+        border: 1px solid #e9e9ee;
+        border-radius: 12px;
+        padding: 0.5rem 0.8rem;
+        text-align: left;
+    }
+
+    .ov-prod-counter-num {
+        font-size: 1.3rem;
+    }
+
+    .ov-prod-counter-label {
+        font-size: 0.7rem;
+    }
+
+    .ov-res-row {
+        align-items: flex-start;
+        padding: 0.45rem 0.35rem;
+    }
+
+    .ov-avatar-initials {
+        margin-top: 2px;
+    }
+
+    .ov-res-detail {
+        white-space: normal;
+        line-height: 1.35;
+    }
+
+    /* Todo List mobile layout (full width text + stacked badges) */
+    .ov-todo-card {
+        padding: 0.75rem 0.85rem;
+    }
+
+    .ov-todo-body {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.38rem;
+    }
+
+    .ov-todo-title {
+        flex: none;
+        width: 100%;
+    }
+
+    .ov-subtodo-list,
+    .ov-subtodo-composer,
+    .ov-todo-footer {
+        padding-left: 1.5rem;
+    }
+
+    /* Analytics bars & KPIs on mobile */
+    .ov-kpi-card {
+        padding: 0.85rem 0.9rem;
+    }
+
+    .ov-kpi-val {
+        font-size: 1.35rem;
+    }
+
+    .ov-chart-bars {
+        gap: 4px;
+    }
+
+    .ov-chart-pair {
+        gap: 2px;
+    }
+
+    .ov-bar-views,
+    .ov-bar-clicks {
+        width: 8px;
+    }
+}
+
+@media (max-width: 360px) {
     .ov-kpi-grid {
         grid-template-columns: 1fr;
     }

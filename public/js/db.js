@@ -1347,6 +1347,41 @@ class AppDatabase {
         return defaults;
     }
 
+    async getAdminUsers() {
+        const CACHE_KEY = 'ares_admin_users_cache';
+        if (this.isSupabaseConfigured() && this.supabase) {
+            try {
+                const { data, error } = await this.supabase.rpc('get_admin_users');
+                if (!error && Array.isArray(data) && data.length > 0) {
+                    try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch (e) {}
+                    return data;
+                }
+            } catch (err) {
+                console.warn("Could not fetch admin users via RPC:", err);
+            }
+        }
+
+        try {
+            const cached = localStorage.getItem(CACHE_KEY);
+            if (cached) {
+                const parsed = JSON.parse(cached);
+                if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+            }
+        } catch (e) {}
+
+        return [
+            { id: 'andreu', email: 'aagost@comiares.es', display_name: 'Andreu', avatar_url: null },
+            { id: 'marc', email: 'mescobar@comiares.es', display_name: 'Marc', avatar_url: null }
+        ];
+    }
+
+    async updateAdminTodos(mutatorFn) {
+        const latest = await this.getAdminTodos();
+        const baseList = Array.isArray(latest) ? JSON.parse(JSON.stringify(latest)) : [];
+        const updated = mutatorFn(baseList);
+        return await this.saveAdminTodos(Array.isArray(updated) ? updated : baseList);
+    }
+
     async saveAdminTodos(todos) {
         const LOCAL_KEY = 'ares_admin_todos';
         const cleanList = Array.isArray(todos) ? todos : [];
