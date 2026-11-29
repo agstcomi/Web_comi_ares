@@ -1277,37 +1277,78 @@ class AppDatabase {
         return true;
     }
 
-    // Admin Dashboard Todo List Actions (Synced via Supabase events config record)
+    // Admin Dashboard Todo / Kanban Actions (Synced via Supabase events config record)
     getDefaultAdminTodos() {
         return [
             {
                 id: 'todo-abrasam-llistes',
                 title: "Revisar llistes d'inscrits al dinar de l'Abrasa'm",
+                status: 'in_progress',
                 done: false,
+                project: "Abrasa'm",
+                tags: ['Logística', 'Tenda'],
+                description: "Unificar les reserves fetes per la web amb els fulls presencials abans de tancar l'encàrrec de carn i pa.",
                 due_date: '2026-12-02',
-                assignee: 'Comissió',
+                assignee: 'Tots',
                 subtasks: [
-                    { id: 'sub-1', title: "Recollir fulls presencials de l'Hotel i la Tenda", done: false },
+                    { id: 'sub-1', title: "Recollir fulls presencials de l'Hotel i la Tenda", done: true },
                     { id: 'sub-2', title: "Comprovar recompte de menús i al·lèrgens", done: false }
                 ],
+                comments: [
+                    { id: 'com-1', author: 'Andreu', text: 'Les reserves web es tanquen automàticament dimecres a mitjanit.', created_at: '2026-11-28T10:15:00.000Z' }
+                ],
+                order: 0,
                 created_at: '2026-11-28T10:00:00.000Z'
             },
             {
                 id: 'todo-abrasam-brases',
                 title: "Preparar llenya, graelles i beguda a la plaça",
+                status: 'todo',
                 done: false,
+                project: "Abrasa'm",
+                tags: ['Logística'],
+                description: "Coordinar transport de llenya seca, taules i trespol per al dissabte de matí.",
                 due_date: '2026-12-05',
                 assignee: 'Tots',
-                subtasks: [],
+                subtasks: [
+                    { id: 'sub-b1', title: "Confirmar remolc de llenya", done: false },
+                    { id: 'sub-b2', title: "Revisar estoc de vi, aigua i mandarines", done: false }
+                ],
+                comments: [],
+                order: 1,
                 created_at: '2026-11-28T10:05:00.000Z'
+            },
+            {
+                id: 'todo-abrasam-cartelleria',
+                title: "Enviar correu d'avís de recollida de comandes pagades",
+                status: 'in_review',
+                done: false,
+                project: 'Tenda',
+                tags: ['Tenda', 'Xarxes'],
+                description: "Revisar el llistat de comandes validades i llançar l'avís de recollida per al dia 5.",
+                due_date: '2026-12-01',
+                assignee: 'Andreu',
+                subtasks: [
+                    { id: 'sub-c1', title: "Validar últimes transferències bancàries", done: true },
+                    { id: 'sub-c2', title: "Llançar enviament des del panell Tenda", done: false }
+                ],
+                comments: [],
+                order: 0,
+                created_at: '2026-11-28T10:08:00.000Z'
             },
             {
                 id: 'todo-abrasam-xarxes',
                 title: "Publicar galeria de fotos i resum de la jornada",
+                status: 'todo',
                 done: false,
+                project: 'Comunicació',
+                tags: ['Xarxes', 'Disseny'],
+                description: "Seleccionar les millors fotos de la jornada per a Instagram i la secció de Notícies.",
                 due_date: '2026-12-06',
                 assignee: 'Marc',
                 subtasks: [],
+                comments: [],
+                order: 2,
                 created_at: '2026-11-28T10:10:00.000Z'
             }
         ];

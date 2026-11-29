@@ -724,7 +724,20 @@ Completat en PRE i pujat a `main` (PRO):
 
 ---
 
-## 49. Pròxim Pas
+## 49. Tauler Kanban de Gestió de Tasques («Tasques») i Optimització d'Amplada Desktop al Panell `/admin` (PRO)
+Completat en PRE, verificat i pujat a `main` (PRO):
+* **Aprofitament d'Espai Horitzontal en Desktop (`body.admin-body` a `public/css/styles.css`, `public/admin/index.html` i `public/admin/editor.html`)**:
+  - Ampliat el contenidor principal del panell, capçalera flotant i peu de pàgina en pantalles d'escriptori (`min-width: 1024px` i `1280px`) fins a `min(1760px, calc(100vw - 48px))`, sense afectar cap pàgina pública.
+  - Barra lateral `.admin-sidebar` ajustada a la seva alçada real amb `position: sticky` i amplada de `232px`, alliberant entre un 40% i un 60% més d'espai útil horitzontal per al tauler Kanban, les taules de reserves i esdeveniments, el dashboard Bento i l'editor de notícies (`max-width: 1180px`).
+* **Nou Espai de Treball Kanban de Tasques (`#tab-tasks` a `public/admin/index.html`, `public/admin/gestio.js`, `public/js/db.js`, `public/css/styles.css`)**:
+  - **Navegació integrada**: afegit accés directe **«Tasques»** amb comptador en viu al menú lateral esquerre i enllaçat tant amb la píndola `Tasques` del Dashboard com amb el botó ràpid `Tauler ↗` del widget de resum i el fil d'Ariadna (`Inici › Tasques › Tauler`).
+  - **4 Vistes Dinàmiques**: selector segmentat superior amb **Tauler** (4 columnes Kanban: `Per fer`, `En curs`, `En revisió`, `Completades`), **Llista**, **Cronograma** i **Venciments**, acompanyat de cercador instantani i filtre per membre de la comissió.
+  - **Drag & Drop i Sincronització Temps Real**: arrossegament fluid entre columnes i reordenació vertical amb persistència atòmica sobre `event-config-admin-todos` a Supabase i canal Realtime `ov-admin-todos-live` (totalment retrocompatible amb les tasques existents).
+  - **Targetes d'estil Taskk i Modal Complet (`#modal-kanban-task`)**: capçalera d'àrea/esdeveniment (`Àrea: ...`), assignació ràpida de responsable amb desplegable Bento, etiquetes pastel (`Logística`, `Tenda`, `Xarxes`, `Disseny`, `Música`, `Ajuntament`, `Economia`, `Urgent`), subtasques amb anell circular de `%` de progrés, comentaris d'equip i indicador de venciment (`Hui`, `Nd`, vençudes). Cache-busting a `styles.css?v=1.34`, `db.js?v=4.1` i `gestio.js?v=5.1`.
+
+---
+
+## 50. Pròxim Pas
 * Esperar noves instruccions de l'usuari.
 
 

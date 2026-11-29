@@ -237,6 +237,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Load tables data
         initOverviewDashboard();
+        initKanbanWorkspace();
         await loadOverviewDashboard();
         loadNewsTable();
         await loadEventsTable();
@@ -339,6 +340,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (targetTab === 'tab-overview') {
                 loadOverviewDashboard();
+            } else if (targetTab === 'tab-tasks') {
+                initKanbanWorkspace();
+                renderKanbanWorkspace();
             } else if (targetTab === 'tab-camisetes') {
                 loadReservationsTab();
             }
@@ -4064,12 +4068,31 @@ document.addEventListener('DOMContentLoaded', () => {
         if (ovInitialized) return;
         ovInitialized = true;
 
-        // Top view pill tabs (Resum | Calendari | Tasques)
+        // Top view pill tabs (Resum | Analítica | Calendari | Tasques -> Kanban)
         document.querySelectorAll('.ov-pill-tab').forEach(btn => {
             btn.addEventListener('click', () => {
+                const view = btn.getAttribute('data-ov-view');
+                if (view === 'todos') {
+                    // Open dedicated Kanban workspace while keeping Overview ready on 'Resum'
+                    document.querySelectorAll('.ov-pill-tab').forEach(b => {
+                        b.classList.toggle('active', b.getAttribute('data-ov-view') === 'all');
+                    });
+                    const calSecReset = document.getElementById('ov-section-calendar');
+                    const botSecReset = document.getElementById('ov-section-bottom');
+                    const anaSecReset = document.getElementById('ov-section-analytics');
+                    const prodCardReset = document.getElementById('ov-card-products');
+                    const todoCardReset = document.getElementById('ov-card-todos');
+                    if (calSecReset) calSecReset.style.display = '';
+                    if (botSecReset) { botSecReset.style.display = ''; botSecReset.style.gridTemplateColumns = ''; }
+                    if (prodCardReset) prodCardReset.style.display = '';
+                    if (todoCardReset) todoCardReset.style.display = '';
+                    if (anaSecReset) anaSecReset.style.display = '';
+                    switchAdminTab('tab-tasks');
+                    return;
+                }
+
                 document.querySelectorAll('.ov-pill-tab').forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
-                const view = btn.getAttribute('data-ov-view');
                 const calSec = document.getElementById('ov-section-calendar');
                 const botSec = document.getElementById('ov-section-bottom');
                 const anaSec = document.getElementById('ov-section-analytics');
@@ -4084,15 +4107,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (calSec) calSec.style.display = 'grid';
                     if (botSec) botSec.style.display = 'none';
                     if (anaSec) anaSec.style.display = 'none';
-                } else if (view === 'todos') {
-                    if (calSec) calSec.style.display = 'none';
-                    if (botSec) {
-                        botSec.style.display = 'grid';
-                        botSec.style.gridTemplateColumns = '1fr';
-                    }
-                    if (prodCard) prodCard.style.display = 'none';
-                    if (todoCard) todoCard.style.display = 'flex';
-                    if (anaSec) anaSec.style.display = 'none';
                 } else {
                     if (calSec) calSec.style.display = '';
                     if (botSec) {
@@ -4105,6 +4119,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             });
         });
+
+        const btnOpenKanban = document.getElementById('ov-btn-open-kanban');
+        if (btnOpenKanban) {
+            btnOpenKanban.addEventListener('click', () => switchAdminTab('tab-tasks'));
+        }
 
         // Quick action: + Notícia
         const btnQuickNews = document.getElementById('ov-btn-quick-news');
@@ -4222,7 +4241,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 const newTodo = {
                     id: 'todo-' + Date.now(),
                     title,
+                    status: 'todo',
                     done: false,
+                    project: 'General',
+                    tags: [],
+                    description: '',
                     due_date: dateEl.value || '',
                     assignee: matchedUser ? matchedUser.display_name : 'Tots',
                     assignee_email: matchedUser ? matchedUser.email : '',
@@ -4230,6 +4253,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     created_by: creatorProfile.name || '',
                     created_by_email: (currentUser && currentUser.email) ? currentUser.email : '',
                     subtasks: [],
+                    comments: [],
+                    order: 0,
                     created_at: new Date().toISOString()
                 };
 
@@ -4241,13 +4266,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 todoForm.classList.remove('open');
 
                 ovTodos = [newTodo, ...ovTodos];
-                renderOverviewTodos();
+                syncRenderAllTaskViews();
 
                 ovTodos = await window.db.updateAdminTodos(latest => {
                     const filtered = latest.filter(t => t.id !== newTodo.id);
                     return [newTodo, ...filtered];
                 });
-                renderOverviewTodos();
+                syncRenderAllTaskViews();
             });
         }
 
@@ -4279,12 +4304,12 @@ document.addEventListener('DOMContentLoaded', () => {
                                     if (Array.isArray(parsed)) {
                                         ovTodos = parsed;
                                         localStorage.setItem('ares_admin_todos', JSON.stringify(parsed));
-                                        renderOverviewTodos();
+                                        syncRenderAllTaskViews();
                                         return;
                                     }
                                 }
                                 ovTodos = await window.db.getAdminTodos();
-                                renderOverviewTodos();
+                                syncRenderAllTaskViews();
                             } catch (err) {}
                         }
                     )
@@ -4306,7 +4331,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                     if (Array.isArray(freshTodos)) {
                         ovTodos = freshTodos;
-                        renderOverviewTodos();
+                        syncRenderAllTaskViews();
                     }
                 } catch (e) {}
             }
@@ -4359,7 +4384,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             renderOverviewCalendarAndEvents();
             renderOverviewActiveProducts(products || [], reservations || []);
-            renderOverviewTodos();
+            syncRenderAllTaskViews();
             if (analytics) renderOverviewAnalytics(analytics);
 
             if (window.lucide) window.lucide.createIcons();
@@ -4860,11 +4885,142 @@ document.addEventListener('DOMContentLoaded', () => {
         return `${day} ${mon}`;
     }
 
+    const KANBAN_COLUMNS = [
+        { id: 'todo', label: 'Per fer', emptyText: 'Cap tasca pendent d\'iniciar' },
+        { id: 'in_progress', label: 'En curs', emptyText: 'Arrossega una tasca ací' },
+        { id: 'in_review', label: 'En revisió', emptyText: 'Cap tasca en revisió' },
+        { id: 'done', label: 'Completades', emptyText: 'Encara no hi ha completades' }
+    ];
+
+    const KANBAN_PRESET_TAGS = ['Logística', 'Tenda', 'Xarxes', 'Disseny', 'Música', 'Ajuntament', 'Economia', 'Urgent'];
+
+    let kbInitialized = false;
+    let kbCurrentView = 'board'; // 'board' | 'list' | 'timeline' | 'due'
+    let kbSearchQuery = '';
+    let kbMemberFilter = ''; // '' (all) | '__mine__' | '__shared__' | user email
+    let kbInlineAddColumn = null; // column id currently showing quick composer
+    let kbDraggedTodoId = null;
+
+    // Modal working state for subtasks, tags, and comments before/during save
+    let kbModalSelectedTags = [];
+    let kbModalSubtasks = [];
+    let kbModalComments = [];
+
+    function getTodoNormalizedStatus(todo) {
+        if (!todo) return 'todo';
+        const valid = ['todo', 'in_progress', 'in_review', 'done'];
+        if (todo.status && valid.includes(todo.status)) {
+            return todo.status;
+        }
+        if (todo.done) return 'done';
+        const subs = Array.isArray(todo.subtasks) ? todo.subtasks : [];
+        if (subs.length > 0 && subs.some(s => s.done)) return 'in_progress';
+        return 'todo';
+    }
+
+    function normalizeTodoListInPlace(list) {
+        if (!Array.isArray(list)) return [];
+        list.forEach((t, idx) => {
+            if (!t) return;
+            const st = getTodoNormalizedStatus(t);
+            t.status = st;
+            t.done = (st === 'done');
+            if (!Array.isArray(t.subtasks)) t.subtasks = [];
+            if (!Array.isArray(t.tags)) t.tags = [];
+            if (!Array.isArray(t.comments)) t.comments = [];
+            if (typeof t.project !== 'string' || !t.project.trim()) t.project = 'General';
+            if (typeof t.description !== 'string') t.description = '';
+            if (typeof t.order !== 'number') t.order = idx;
+        });
+        return list;
+    }
+
+    function syncRenderAllTaskViews() {
+        normalizeTodoListInPlace(ovTodos);
+        const pendingCount = ovTodos.filter(t => !t.done).length;
+        const sidebarBadge = document.getElementById('sidebar-tasks-badge');
+        if (sidebarBadge) {
+            if (pendingCount > 0) {
+                sidebarBadge.style.display = 'inline-flex';
+                sidebarBadge.textContent = String(pendingCount);
+            } else {
+                sidebarBadge.style.display = 'none';
+            }
+        }
+        renderOverviewTodos();
+        renderKanbanWorkspace();
+    }
+
+    function getKanbanTagClass(tag) {
+        const lower = (tag || '').trim().toLowerCase();
+        if (lower.includes('logís') || lower.includes('logis') || lower === 'web') return 'kb-tag-blue';
+        if (lower.includes('tenda') || lower.includes('bar') || lower.includes('menjar')) return 'kb-tag-amber';
+        if (lower.includes('xarx') || lower.includes('disseny') || lower.includes('comunic')) return 'kb-tag-purple';
+        if (lower.includes('econom') || lower.includes('ajuntament') || lower.includes('músic') || lower.includes('music')) return 'kb-tag-emerald';
+        if (lower.includes('urgent') || lower.includes('import')) return 'kb-tag-rose';
+        const palette = ['kb-tag-blue', 'kb-tag-amber', 'kb-tag-purple', 'kb-tag-emerald', 'kb-tag-slate'];
+        let hash = 0;
+        for (let i = 0; i < lower.length; i++) hash = (hash + lower.charCodeAt(i)) % palette.length;
+        return palette[hash];
+    }
+
+    function computeTodoProgress(todo) {
+        const st = getTodoNormalizedStatus(todo);
+        if (st === 'done') return 100;
+        const subs = Array.isArray(todo.subtasks) ? todo.subtasks : [];
+        if (subs.length > 0) {
+            const doneCount = subs.filter(s => s.done).length;
+            return Math.round((doneCount / subs.length) * 100);
+        }
+        if (st === 'in_review') return 80;
+        if (st === 'in_progress') return 50;
+        return 0;
+    }
+
+    function computeDueBadgeInfo(dueDateStr, isDone) {
+        if (!dueDateStr) return null;
+        const todayStr = getMadridTodayStr();
+        const dueObj = new Date(dueDateStr + 'T12:00:00');
+        const todayObj = new Date(todayStr + 'T12:00:00');
+        if (isNaN(dueObj.getTime()) || isNaN(todayObj.getTime())) return null;
+
+        const diffDays = Math.round((dueObj.getTime() - todayObj.getTime()) / 86400000);
+        if (isDone) {
+            return { text: formatTodoShortDate(dueDateStr), cls: '' };
+        }
+        if (diffDays < 0) {
+            const abs = Math.abs(diffDays);
+            return { text: abs === 1 ? 'Ahir' : `-${abs}d`, cls: 'is-overdue', diffDays };
+        }
+        if (diffDays === 0) {
+            return { text: 'Hui', cls: 'is-soon', diffDays };
+        }
+        if (diffDays <= 14) {
+            return { text: `${diffDays}d`, cls: diffDays <= 2 ? 'is-soon' : '', diffDays };
+        }
+        return { text: formatTodoShortDate(dueDateStr), cls: '', diffDays };
+    }
+
+    function buildProgressRingSvg(pct) {
+        const radius = 5.5;
+        const circ = +(2 * Math.PI * radius).toFixed(2);
+        const offset = +(circ - (Math.min(100, Math.max(0, pct)) / 100) * circ).toFixed(2);
+        const strokeCol = pct >= 100 ? '#10b981' : (pct > 0 ? '#18181b' : '#c4c4cc');
+        return `
+            <svg width="13" height="13" viewBox="0 0 14 14" style="transform: rotate(-90deg); flex-shrink: 0;">
+                <circle cx="7" cy="7" r="${radius}" fill="none" stroke="#e4e4ea" stroke-width="1.8"></circle>
+                <circle cx="7" cy="7" r="${radius}" fill="none" stroke="${strokeCol}" stroke-width="1.8" stroke-dasharray="${circ}" stroke-dashoffset="${offset}" stroke-linecap="round"></circle>
+            </svg>
+        `;
+    }
+
     function renderOverviewTodos() {
         const listEl = document.getElementById('ov-todos-list');
         const countBadge = document.getElementById('ov-todos-count-badge');
         const mineBadge = document.getElementById('ov-todos-mine-badge');
         if (!listEl) return;
+
+        normalizeTodoListInPlace(ovTodos);
 
         const pendingCount = ovTodos.filter(t => !t.done).length;
         const myPendingCount = ovTodos.filter(t => !t.done && resolveTodoAssignee(t).isMine).length;
@@ -4897,7 +5053,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const aMine = resolveTodoAssignee(a).isMine ? 1 : 0;
             const bMine = resolveTodoAssignee(b).isMine ? 1 : 0;
             if (!a.done && aMine !== bMine) return bMine - aMine;
-            return 0;
+            return (a.order || 0) - (b.order || 0);
         });
 
         if (visibleTodos.length === 0) {
@@ -4912,11 +5068,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const checkSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
 
+        const statusMiniBadges = {
+            in_progress: '<span class="kb-tag kb-tag-amber" style="font-size:0.63rem;padding:1px 6px;">En curs</span>',
+            in_review: '<span class="kb-tag kb-tag-purple" style="font-size:0.63rem;padding:1px 6px;">En revisió</span>'
+        };
+
         listEl.innerHTML = visibleTodos.map(todo => {
             const subtasks = Array.isArray(todo.subtasks) ? todo.subtasks : [];
             const dueFormatted = formatTodoShortDate(todo.due_date);
             const isAddingSub = (ovActiveSubtaskTodoId === todo.id);
             const assigneeMeta = resolveTodoAssignee(todo);
+            const st = getTodoNormalizedStatus(todo);
 
             // Build inline Bento assignee pill trigger
             const currentVal = assigneeMeta.user ? (assigneeMeta.user.email || '').toLowerCase() : '';
@@ -4928,6 +5090,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const assignedByNote = (assigneeMeta.isMine && todo.created_by && todo.created_by_email && currentUser && todo.created_by_email.toLowerCase() !== (currentUser.email || '').toLowerCase())
                 ? `<span class="ov-todo-from">de ${window.db.escapeHTML(todo.created_by)}</span>`
                 : '';
+
+            const statusBadgeHtml = statusMiniBadges[st] || '';
 
             const subtasksHtml = subtasks.length > 0 ? `
                 <div class="ov-subtodo-list">
@@ -4957,8 +5121,9 @@ document.addEventListener('DOMContentLoaded', () => {
                             ${checkSvg}
                         </button>
                         <div class="ov-todo-body">
-                            <span class="ov-todo-title ${todo.done ? 'is-done' : ''}">${window.db.escapeHTML(todo.title)}</span>
+                            <span class="ov-todo-title ${todo.done ? 'is-done' : ''}" data-open-kb-id="${window.db.escapeHTML(todo.id)}" style="cursor: pointer;" title="Obrir detall de la tasca">${window.db.escapeHTML(todo.title)}</span>
                             <div class="ov-todo-badges">
+                                ${statusBadgeHtml}
                                 <button type="button" class="ov-todo-assignee-pill ${assigneeMeta.isMine ? 'is-mine' : ''}" data-todo-id="${window.db.escapeHTML(todo.id)}" data-current-email="${window.db.escapeHTML(currentVal)}" aria-haspopup="listbox" aria-expanded="false" title="Canviar responsable">
                                     ${pillChipHtml}
                                     <span>${window.db.escapeHTML(pillLabel)}</span>
@@ -4981,6 +5146,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
             `;
         }).join('');
+
+        // Click task title in Overview to open full detail modal
+        listEl.querySelectorAll('[data-open-kb-id]').forEach(el => {
+            el.addEventListener('click', () => {
+                openKanbanTaskModal(el.getAttribute('data-open-kb-id'));
+            });
+        });
 
         // Reassign responsible user inline via Bento popover
         listEl.querySelectorAll('.ov-todo-assignee-pill').forEach(pillBtn => {
@@ -5007,9 +5179,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     };
 
                     applyChange(ovTodos);
-                    renderOverviewTodos();
+                    syncRenderAllTaskViews();
                     ovTodos = await window.db.updateAdminTodos(applyChange);
-                    renderOverviewTodos();
+                    syncRenderAllTaskViews();
                     showAdminToast(matchedUser ? `Tasca assignada a ${matchedUser.display_name}` : 'Tasca assignada a Tots');
                 });
             });
@@ -5022,14 +5194,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 const target = ovTodos.find(t => t.id === id);
                 if (target) {
                     const newDone = !target.done;
+                    const newStatus = newDone ? 'done' : 'todo';
                     target.done = newDone;
-                    renderOverviewTodos();
+                    target.status = newStatus;
+                    syncRenderAllTaskViews();
                     ovTodos = await window.db.updateAdminTodos(list => {
                         const item = list.find(x => x.id === id);
-                        if (item) item.done = newDone;
+                        if (item) {
+                            item.done = newDone;
+                            item.status = newStatus;
+                        }
                         return list;
                     });
-                    renderOverviewTodos();
+                    syncRenderAllTaskViews();
                 }
             });
         });
@@ -5039,9 +5216,9 @@ document.addEventListener('DOMContentLoaded', () => {
             btn.addEventListener('click', async () => {
                 const id = btn.getAttribute('data-todo-id');
                 ovTodos = ovTodos.filter(t => t.id !== id);
-                renderOverviewTodos();
+                syncRenderAllTaskViews();
                 ovTodos = await window.db.updateAdminTodos(list => list.filter(t => t.id !== id));
-                renderOverviewTodos();
+                syncRenderAllTaskViews();
             });
         });
 
@@ -5056,7 +5233,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (sub) {
                         const newDone = !sub.done;
                         sub.done = newDone;
-                        renderOverviewTodos();
+                        syncRenderAllTaskViews();
                         ovTodos = await window.db.updateAdminTodos(list => {
                             const p = list.find(x => x.id === todoId);
                             if (p && Array.isArray(p.subtasks)) {
@@ -5065,7 +5242,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             }
                             return list;
                         });
-                        renderOverviewTodos();
+                        syncRenderAllTaskViews();
                     }
                 }
             });
@@ -5079,7 +5256,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const parent = ovTodos.find(t => t.id === todoId);
                 if (parent && Array.isArray(parent.subtasks)) {
                     parent.subtasks = parent.subtasks.filter(s => s.id !== subId);
-                    renderOverviewTodos();
+                    syncRenderAllTaskViews();
                     ovTodos = await window.db.updateAdminTodos(list => {
                         const p = list.find(x => x.id === todoId);
                         if (p && Array.isArray(p.subtasks)) {
@@ -5087,7 +5264,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         }
                         return list;
                     });
-                    renderOverviewTodos();
+                    syncRenderAllTaskViews();
                 }
             });
         });
@@ -5116,7 +5293,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!Array.isArray(parent.subtasks)) parent.subtasks = [];
                 parent.subtasks.push(newSub);
                 ovActiveSubtaskTodoId = null;
-                renderOverviewTodos();
+                syncRenderAllTaskViews();
                 ovTodos = await window.db.updateAdminTodos(list => {
                     const p = list.find(x => x.id === todoId);
                     if (p) {
@@ -5127,7 +5304,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                     return list;
                 });
-                renderOverviewTodos();
+                syncRenderAllTaskViews();
             }
         };
 
@@ -5146,6 +5323,1174 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             });
         });
+    }
+
+    // =========================================================================
+    // 13. KANBAN TASKS WORKSPACE (TAULER / LLISTA / CRONOGRAMA / VENCIMENTS)
+    // =========================================================================
+    function populateModalAssigneeButton(selectedEmailRaw) {
+        const hiddenInput = document.getElementById('kb-task-assignee');
+        const btnContent = document.getElementById('kb-modal-assignee-content');
+        if (!hiddenInput || !btnContent) return;
+
+        const currentEmail = (currentUser && currentUser.email ? currentUser.email : '').toLowerCase();
+        const selectedEmail = (selectedEmailRaw || '').trim().toLowerCase();
+        const matched = selectedEmail
+            ? ovAdminUsers.find(u => (u.email || '').toLowerCase() === selectedEmail)
+            : null;
+
+        if (!matched) {
+            hiddenInput.value = '';
+            btnContent.innerHTML = `${buildUserAvatarChipHtml(null, 20)}<span class="ov-assignee-trigger-text">Tots (Comissió)</span>`;
+        } else {
+            hiddenInput.value = matched.email;
+            const nm = (matched.display_name || matched.email.split('@')[0] || 'Usuari').trim();
+            const isMe = currentEmail && (matched.email || '').toLowerCase() === currentEmail;
+            btnContent.innerHTML = `${buildUserAvatarChipHtml(matched, 20)}<span class="ov-assignee-trigger-text">${window.db.escapeHTML(nm)}${isMe ? ' <span class="ov-me-muted">(Tu)</span>' : ''}</span>`;
+        }
+    }
+
+    function updateModalStatusDot(statusVal) {
+        const dot = document.getElementById('kb-modal-status-dot');
+        if (!dot) return;
+        dot.className = `kb-status-dot is-${statusVal || 'todo'}`;
+    }
+
+    function renderModalTagsSelector() {
+        const container = document.getElementById('kb-modal-tags-selector');
+        if (!container) return;
+
+        const allTags = Array.from(new Set([...KANBAN_PRESET_TAGS, ...kbModalSelectedTags]));
+        container.innerHTML = allTags.map(tag => {
+            const selected = kbModalSelectedTags.includes(tag);
+            return `
+                <button type="button" class="kb-tag-toggle ${selected ? 'is-selected' : ''}" data-tag="${window.db.escapeHTML(tag)}">
+                    <span>${selected ? '✓ ' : ''}${window.db.escapeHTML(tag)}</span>
+                </button>
+            `;
+        }).join('');
+
+        container.querySelectorAll('.kb-tag-toggle').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tg = btn.getAttribute('data-tag');
+                if (kbModalSelectedTags.includes(tg)) {
+                    kbModalSelectedTags = kbModalSelectedTags.filter(x => x !== tg);
+                } else {
+                    kbModalSelectedTags.push(tg);
+                }
+                renderModalTagsSelector();
+            });
+        });
+    }
+
+    function renderModalSubtasksList() {
+        const listEl = document.getElementById('kb-modal-subtasks-list');
+        const fillEl = document.getElementById('kb-modal-progress-fill');
+        const lblEl = document.getElementById('kb-modal-progress-label');
+        const statusSel = document.getElementById('kb-task-status');
+        if (!listEl) return;
+
+        const st = statusSel ? statusSel.value : 'todo';
+        const pct = st === 'done'
+            ? 100
+            : (kbModalSubtasks.length > 0
+                ? Math.round((kbModalSubtasks.filter(s => s.done).length / kbModalSubtasks.length) * 100)
+                : (st === 'in_review' ? 80 : (st === 'in_progress' ? 50 : 0)));
+
+        if (fillEl) fillEl.style.width = `${pct}%`;
+        if (lblEl) lblEl.textContent = `${pct}%`;
+
+        if (kbModalSubtasks.length === 0) {
+            listEl.innerHTML = `<div style="font-size: 0.77rem; color: #9ca3af; padding: 0.2rem 0;">Cap subtasca definida encara.</div>`;
+            return;
+        }
+
+        const checkSvg = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+
+        listEl.innerHTML = kbModalSubtasks.map(sub => `
+            <div class="kb-modal-subtask-item">
+                <button type="button" class="ov-check-btn ${sub.done ? 'is-done' : ''}" data-sub-id="${window.db.escapeHTML(sub.id)}" style="width:18px;height:18px;min-width:18px;">
+                    ${checkSvg}
+                </button>
+                <span class="${sub.done ? 'is-done' : ''}">${window.db.escapeHTML(sub.title)}</span>
+                <button type="button" class="ov-todo-del" data-del-sub="${window.db.escapeHTML(sub.id)}" title="Eliminar subtasca">&times;</button>
+            </div>
+        `).join('');
+
+        listEl.querySelectorAll('[data-sub-id]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const sid = btn.getAttribute('data-sub-id');
+                const found = kbModalSubtasks.find(s => s.id === sid);
+                if (found) {
+                    found.done = !found.done;
+                    renderModalSubtasksList();
+                }
+            });
+        });
+
+        listEl.querySelectorAll('[data-del-sub]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const sid = btn.getAttribute('data-del-sub');
+                kbModalSubtasks = kbModalSubtasks.filter(s => s.id !== sid);
+                renderModalSubtasksList();
+            });
+        });
+    }
+
+    function renderModalCommentsList() {
+        const listEl = document.getElementById('kb-modal-comments-list');
+        const countEl = document.getElementById('kb-modal-comments-count');
+        if (!listEl) return;
+
+        if (countEl) countEl.textContent = String(kbModalComments.length);
+
+        if (kbModalComments.length === 0) {
+            listEl.innerHTML = `<div style="font-size: 0.77rem; color: #9ca3af; padding: 0.2rem 0;">Cap comentari en aquesta tasca.</div>`;
+            return;
+        }
+
+        listEl.innerHTML = kbModalComments.map(c => {
+            const dt = c.created_at ? new Date(c.created_at) : null;
+            const dateTxt = (dt && !isNaN(dt.getTime()))
+                ? dt.toLocaleDateString('ca-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+                : '';
+            return `
+                <div class="kb-modal-comment-item">
+                    <div class="kb-modal-comment-meta">
+                        <strong>${window.db.escapeHTML(c.author || 'Comissió')}</strong>
+                        <div style="display:inline-flex;align-items:center;gap:0.4rem;">
+                            <span>${window.db.escapeHTML(dateTxt)}</span>
+                            <button type="button" class="ov-todo-del" data-del-com="${window.db.escapeHTML(c.id)}" style="width:18px;height:18px;min-width:18px;font-size:0.9rem;" title="Eliminar comentari">&times;</button>
+                        </div>
+                    </div>
+                    <div style="color:#27272a;line-height:1.4;word-break:break-word;">${window.db.escapeHTML(c.text || '')}</div>
+                </div>
+            `;
+        }).join('');
+
+        listEl.querySelectorAll('[data-del-com]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const cid = btn.getAttribute('data-del-com');
+                kbModalComments = kbModalComments.filter(c => c.id !== cid);
+                renderModalCommentsList();
+            });
+        });
+    }
+
+    function openKanbanTaskModal(todoId = null, defaultStatus = 'todo') {
+        const modal = document.getElementById('modal-kanban-task');
+        const form = document.getElementById('form-kanban-task');
+        if (!modal || !form) return;
+
+        closeBentoAssigneeMenu();
+        form.reset();
+
+        const existing = todoId ? ovTodos.find(t => t.id === todoId) : null;
+        const heading = document.getElementById('kb-modal-heading');
+        const delBtn = document.getElementById('kb-modal-delete-btn');
+        const idEl = document.getElementById('kb-task-id');
+        const titleEl = document.getElementById('kb-task-title');
+        const statusEl = document.getElementById('kb-task-status');
+        const projEl = document.getElementById('kb-task-project');
+        const dueEl = document.getElementById('kb-task-due');
+        const descEl = document.getElementById('kb-task-desc');
+
+        if (existing) {
+            const st = getTodoNormalizedStatus(existing);
+            const assigneeMeta = resolveTodoAssignee(existing);
+            idEl.value = existing.id;
+            if (heading) heading.textContent = 'Editar tasca';
+            if (delBtn) delBtn.style.display = 'inline-flex';
+            titleEl.value = existing.title || '';
+            statusEl.value = st;
+            projEl.value = existing.project || 'General';
+            dueEl.value = existing.due_date || '';
+            descEl.value = existing.description || '';
+            populateModalAssigneeButton(assigneeMeta.user ? assigneeMeta.user.email : '');
+            kbModalSelectedTags = Array.isArray(existing.tags) ? [...existing.tags] : [];
+            kbModalSubtasks = Array.isArray(existing.subtasks) ? JSON.parse(JSON.stringify(existing.subtasks)) : [];
+            kbModalComments = Array.isArray(existing.comments) ? JSON.parse(JSON.stringify(existing.comments)) : [];
+            updateModalStatusDot(st);
+        } else {
+            idEl.value = '';
+            if (heading) heading.textContent = 'Nova tasca';
+            if (delBtn) delBtn.style.display = 'none';
+            titleEl.value = '';
+            statusEl.value = defaultStatus || 'todo';
+            projEl.value = 'General';
+            dueEl.value = '';
+            descEl.value = '';
+            populateModalAssigneeButton('');
+            kbModalSelectedTags = [];
+            kbModalSubtasks = [];
+            kbModalComments = [];
+            updateModalStatusDot(defaultStatus || 'todo');
+        }
+
+        renderModalTagsSelector();
+        renderModalSubtasksList();
+        renderModalCommentsList();
+
+        modal.classList.add('active');
+        setTimeout(() => { if (titleEl) titleEl.focus(); }, 60);
+    }
+
+    function openKanbanMemberFilterMenu(anchorBtn) {
+        if (!anchorBtn) return;
+        if (ovActiveDropdownAnchor === anchorBtn) {
+            closeBentoAssigneeMenu();
+            return;
+        }
+        closeBentoAssigneeMenu();
+
+        let menu = document.getElementById('ov-bento-dropdown');
+        if (!menu) {
+            menu = document.createElement('div');
+            menu.id = 'ov-bento-dropdown';
+            menu.className = 'ov-bento-dropdown';
+            document.body.appendChild(menu);
+        }
+
+        const checkIcon = `<svg class="ov-bento-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+        const currentEmail = (currentUser && currentUser.email ? currentUser.email : '').toLowerCase();
+
+        const options = [
+            { val: '', label: 'Tots els membres', chip: buildUserAvatarChipHtml(null, 22) },
+            { val: '__mine__', label: 'Les meues tasques', chip: buildUserAvatarChipHtml(ovAdminUsers.find(u => (u.email || '').toLowerCase() === currentEmail) || null, 22) },
+            ...ovAdminUsers.map(u => {
+                const em = (u.email || '').trim().toLowerCase();
+                const nm = (u.display_name || em.split('@')[0] || 'Usuari').trim();
+                return { val: em, label: nm, chip: buildUserAvatarChipHtml(u, 22) };
+            })
+        ];
+
+        menu.innerHTML = `
+            <div class="ov-bento-dropdown-header">Filtrar per responsable</div>
+            <div class="ov-bento-dropdown-list">
+                ${options.map(opt => {
+                    const sel = kbMemberFilter === opt.val;
+                    return `
+                        <button type="button" class="ov-bento-option ${sel ? 'is-selected' : ''}" data-filter-val="${window.db.escapeHTML(opt.val)}">
+                            <span class="ov-bento-option-left">
+                                ${opt.chip}
+                                <span class="ov-bento-option-label">${window.db.escapeHTML(opt.label)}</span>
+                            </span>
+                            ${sel ? checkIcon : ''}
+                        </button>
+                    `;
+                }).join('')}
+            </div>
+        `;
+
+        menu.querySelectorAll('[data-filter-val]').forEach(b => {
+            b.addEventListener('click', (ev) => {
+                ev.stopPropagation();
+                kbMemberFilter = b.getAttribute('data-filter-val') || '';
+                const lbl = document.getElementById('kb-filter-member-label');
+                const chosenOpt = options.find(o => o.val === kbMemberFilter);
+                if (lbl) lbl.textContent = chosenOpt ? chosenOpt.label : 'Tots els membres';
+                closeBentoAssigneeMenu();
+                renderKanbanWorkspace();
+            });
+        });
+
+        ovActiveDropdownAnchor = anchorBtn;
+        anchorBtn.classList.add('is-open');
+        menu.style.visibility = 'hidden';
+        menu.classList.add('open');
+
+        const rect = anchorBtn.getBoundingClientRect();
+        const menuWidth = Math.max(rect.width, 220);
+        menu.style.width = `${menuWidth}px`;
+        let left = Math.min(rect.left, window.innerWidth - menuWidth - 12);
+        if (left < 12) left = 12;
+        menu.style.left = `${Math.round(left)}px`;
+        menu.style.top = `${Math.round(rect.bottom + 6)}px`;
+        menu.style.visibility = '';
+    }
+
+    function openColumnContextMenu(anchorBtn, colId) {
+        if (!anchorBtn) return;
+        if (ovActiveDropdownAnchor === anchorBtn) {
+            closeBentoAssigneeMenu();
+            return;
+        }
+        closeBentoAssigneeMenu();
+
+        let menu = document.getElementById('ov-bento-dropdown');
+        if (!menu) {
+            menu = document.createElement('div');
+            menu.id = 'ov-bento-dropdown';
+            menu.className = 'ov-bento-dropdown';
+            document.body.appendChild(menu);
+        }
+
+        const colMeta = KANBAN_COLUMNS.find(c => c.id === colId);
+        const hasDoneTasks = colId === 'done' && ovTodos.some(t => getTodoNormalizedStatus(t) === 'done');
+
+        menu.innerHTML = `
+            <div class="ov-bento-dropdown-header">${window.db.escapeHTML(colMeta ? colMeta.label : 'Accions')}</div>
+            <div class="ov-bento-dropdown-list">
+                <button type="button" class="ov-bento-option" data-col-act="new">
+                    <span class="ov-bento-option-left"><span class="ov-bento-option-label">+ Nova tasca detallada ací</span></span>
+                </button>
+                <button type="button" class="ov-bento-option" data-col-act="sort-due">
+                    <span class="ov-bento-option-left"><span class="ov-bento-option-label">Ordenar per data límit</span></span>
+                </button>
+                ${hasDoneTasks ? `
+                    <button type="button" class="ov-bento-option" data-col-act="clear-done" style="color:#dc2626;">
+                        <span class="ov-bento-option-left"><span class="ov-bento-option-label">Netejar completades</span></span>
+                    </button>
+                ` : ''}
+            </div>
+        `;
+
+        menu.querySelectorAll('[data-col-act]').forEach(btn => {
+            btn.addEventListener('click', async (ev) => {
+                ev.stopPropagation();
+                const act = btn.getAttribute('data-col-act');
+                closeBentoAssigneeMenu();
+                if (act === 'new') {
+                    openKanbanTaskModal(null, colId);
+                } else if (act === 'sort-due') {
+                    const sortCol = (list) => {
+                        normalizeTodoListInPlace(list);
+                        const inCol = list.filter(t => t.status === colId).sort((a, b) => {
+                            const da = a.due_date || '9999-12-31';
+                            const db = b.due_date || '9999-12-31';
+                            return da.localeCompare(db);
+                        });
+                        inCol.forEach((item, idx) => { item.order = idx; });
+                        return list;
+                    };
+                    sortCol(ovTodos);
+                    syncRenderAllTaskViews();
+                    ovTodos = await window.db.updateAdminTodos(sortCol);
+                    syncRenderAllTaskViews();
+                    showAdminToast('Columna ordenada per data límit');
+                } else if (act === 'clear-done') {
+                    if (!confirm('Vols eliminar definitivament totes les tasques completades?')) return;
+                    ovTodos = ovTodos.filter(t => getTodoNormalizedStatus(t) !== 'done');
+                    syncRenderAllTaskViews();
+                    ovTodos = await window.db.updateAdminTodos(list => list.filter(t => getTodoNormalizedStatus(t) !== 'done'));
+                    syncRenderAllTaskViews();
+                    showAdminToast('Tasques completades netejades');
+                }
+            });
+        });
+
+        ovActiveDropdownAnchor = anchorBtn;
+        anchorBtn.classList.add('is-open');
+        menu.style.visibility = 'hidden';
+        menu.classList.add('open');
+
+        const rect = anchorBtn.getBoundingClientRect();
+        const menuWidth = 215;
+        menu.style.width = `${menuWidth}px`;
+        let left = rect.right - menuWidth;
+        if (left < 12) left = 12;
+        menu.style.left = `${Math.round(left)}px`;
+        menu.style.top = `${Math.round(rect.bottom + 6)}px`;
+        menu.style.visibility = '';
+    }
+
+    function initKanbanWorkspace() {
+        if (kbInitialized) return;
+        kbInitialized = true;
+
+        // Breadcrumb back to Overview
+        const bcHome = document.getElementById('kb-bc-home');
+        if (bcHome) {
+            bcHome.addEventListener('click', () => switchAdminTab('tab-overview'));
+        }
+
+        // View tabs (Tauler | Llista | Cronograma | Venciments)
+        const viewLabels = { board: 'Tauler', list: 'Llista', timeline: 'Cronograma', due: 'Venciments' };
+        document.querySelectorAll('.kb-view-tab').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.kb-view-tab').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                kbCurrentView = btn.getAttribute('data-kb-view') || 'board';
+                const bcView = document.getElementById('kb-bc-active-view');
+                if (bcView) bcView.textContent = viewLabels[kbCurrentView] || 'Tauler';
+                renderKanbanWorkspace();
+            });
+        });
+
+        // Search input
+        const searchInput = document.getElementById('kb-search-input');
+        const searchClear = document.getElementById('kb-search-clear');
+        if (searchInput) {
+            searchInput.addEventListener('input', () => {
+                kbSearchQuery = (searchInput.value || '').trim();
+                if (searchClear) searchClear.style.display = kbSearchQuery ? 'inline-flex' : 'none';
+                renderKanbanWorkspace();
+            });
+        }
+        if (searchClear && searchInput) {
+            searchClear.addEventListener('click', () => {
+                searchInput.value = '';
+                kbSearchQuery = '';
+                searchClear.style.display = 'none';
+                renderKanbanWorkspace();
+            });
+        }
+
+        // Member filter dropdown
+        const filterMemberBtn = document.getElementById('kb-filter-member-btn');
+        if (filterMemberBtn) {
+            filterMemberBtn.addEventListener('click', () => openKanbanMemberFilterMenu(filterMemberBtn));
+        }
+
+        // + Nova tasca button
+        const btnNewTask = document.getElementById('kb-btn-new-task');
+        if (btnNewTask) {
+            btnNewTask.addEventListener('click', () => openKanbanTaskModal(null, 'todo'));
+        }
+
+        // Modal controls
+        const statusSel = document.getElementById('kb-task-status');
+        if (statusSel) {
+            statusSel.addEventListener('change', () => {
+                updateModalStatusDot(statusSel.value);
+                renderModalSubtasksList();
+            });
+        }
+
+        const modalAssigneeBtn = document.getElementById('kb-modal-assignee-btn');
+        const modalAssigneeInput = document.getElementById('kb-task-assignee');
+        if (modalAssigneeBtn && modalAssigneeInput) {
+            modalAssigneeBtn.addEventListener('click', () => {
+                openBentoAssigneeMenu(modalAssigneeBtn, modalAssigneeInput.value, (chosenEmail) => {
+                    populateModalAssigneeButton(chosenEmail);
+                });
+            });
+        }
+
+        // Add subtask inside modal
+        const subInput = document.getElementById('kb-modal-subtask-input');
+        const subAddBtn = document.getElementById('kb-modal-subtask-add-btn');
+        const addModalSubtask = () => {
+            if (!subInput) return;
+            const txt = subInput.value.trim();
+            if (!txt) return;
+            kbModalSubtasks.push({ id: 'sub-' + Date.now() + '-' + Math.floor(Math.random() * 100), title: txt, done: false });
+            subInput.value = '';
+            renderModalSubtasksList();
+        };
+        if (subAddBtn) subAddBtn.addEventListener('click', addModalSubtask);
+        if (subInput) {
+            subInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addModalSubtask();
+                }
+            });
+        }
+
+        // Add comment inside modal
+        const comInput = document.getElementById('kb-modal-comment-input');
+        const comAddBtn = document.getElementById('kb-modal-comment-add-btn');
+        const addModalComment = () => {
+            if (!comInput) return;
+            const txt = comInput.value.trim();
+            if (!txt) return;
+            const prof = currentUser ? getProfile(currentUser) : { name: 'Admin' };
+            kbModalComments.push({
+                id: 'com-' + Date.now(),
+                author: prof.name || 'Comissió',
+                author_email: (currentUser && currentUser.email) ? currentUser.email : '',
+                text: txt,
+                created_at: new Date().toISOString()
+            });
+            comInput.value = '';
+            renderModalCommentsList();
+        };
+        if (comAddBtn) comAddBtn.addEventListener('click', addModalComment);
+        if (comInput) {
+            comInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addModalComment();
+                }
+            });
+        }
+
+        // Delete button inside modal
+        const modalDelBtn = document.getElementById('kb-modal-delete-btn');
+        if (modalDelBtn) {
+            modalDelBtn.addEventListener('click', async () => {
+                const id = document.getElementById('kb-task-id').value;
+                if (!id) return;
+                if (!confirm('Segur que vols eliminar aquesta tasca?')) return;
+                if (typeof closeModal === 'function') closeModal('modal-kanban-task');
+                ovTodos = ovTodos.filter(t => t.id !== id);
+                syncRenderAllTaskViews();
+                ovTodos = await window.db.updateAdminTodos(list => list.filter(t => t.id !== id));
+                syncRenderAllTaskViews();
+                showAdminToast('Tasca eliminada');
+            });
+        }
+
+        // Save Task Modal form
+        const modalForm = document.getElementById('form-kanban-task');
+        if (modalForm) {
+            modalForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                // Commit any typed but unsubmitted subtask/comment text automatically so user doesn't lose input
+                if (subInput && subInput.value.trim()) addModalSubtask();
+                if (comInput && comInput.value.trim()) addModalComment();
+
+                const id = (document.getElementById('kb-task-id').value || '').trim();
+                const title = (document.getElementById('kb-task-title').value || '').trim();
+                if (!title) return;
+
+                const status = document.getElementById('kb-task-status').value || 'todo';
+                const project = (document.getElementById('kb-task-project').value || '').trim() || 'General';
+                const due_date = document.getElementById('kb-task-due').value || '';
+                const description = (document.getElementById('kb-task-desc').value || '').trim();
+                const selectedEmail = (document.getElementById('kb-task-assignee').value || '').trim().toLowerCase();
+                const matchedUser = selectedEmail
+                    ? ovAdminUsers.find(u => (u.email || '').toLowerCase() === selectedEmail)
+                    : null;
+                const creatorProfile = currentUser ? getProfile(currentUser) : { name: 'Admin' };
+
+                const tagsCopy = [...kbModalSelectedTags];
+                const subtasksCopy = JSON.parse(JSON.stringify(kbModalSubtasks));
+                const commentsCopy = JSON.parse(JSON.stringify(kbModalComments));
+
+                if (typeof closeModal === 'function') closeModal('modal-kanban-task');
+
+                if (id) {
+                    const applyEdit = (list) => {
+                        const target = list.find(t => t.id === id);
+                        if (target) {
+                            target.title = title;
+                            target.status = status;
+                            target.done = (status === 'done');
+                            target.project = project;
+                            target.due_date = due_date;
+                            target.description = description;
+                            target.assignee = matchedUser ? matchedUser.display_name : 'Tots';
+                            target.assignee_email = matchedUser ? matchedUser.email : '';
+                            target.assignee_id = matchedUser ? matchedUser.id : '';
+                            target.tags = tagsCopy;
+                            target.subtasks = subtasksCopy;
+                            target.comments = commentsCopy;
+                        }
+                        return list;
+                    };
+                    applyEdit(ovTodos);
+                    syncRenderAllTaskViews();
+                    ovTodos = await window.db.updateAdminTodos(applyEdit);
+                    syncRenderAllTaskViews();
+                    showAdminToast('✓ Tasca actualitzada', 'success', 3000);
+                } else {
+                    const newTodo = {
+                        id: 'todo-' + Date.now(),
+                        title,
+                        status,
+                        done: status === 'done',
+                        project,
+                        tags: tagsCopy,
+                        description,
+                        due_date,
+                        assignee: matchedUser ? matchedUser.display_name : 'Tots',
+                        assignee_email: matchedUser ? matchedUser.email : '',
+                        assignee_id: matchedUser ? matchedUser.id : '',
+                        created_by: creatorProfile.name || '',
+                        created_by_email: (currentUser && currentUser.email) ? currentUser.email : '',
+                        subtasks: subtasksCopy,
+                        comments: commentsCopy,
+                        order: -1,
+                        created_at: new Date().toISOString()
+                    };
+                    ovTodos = [newTodo, ...ovTodos];
+                    syncRenderAllTaskViews();
+                    ovTodos = await window.db.updateAdminTodos(latest => {
+                        const filtered = latest.filter(t => t.id !== newTodo.id);
+                        return [newTodo, ...filtered];
+                    });
+                    syncRenderAllTaskViews();
+                    showAdminToast('✓ Nova tasca creada', 'success', 3000);
+                }
+            });
+        }
+    }
+
+    function getFilteredKanbanTodos() {
+        normalizeTodoListInPlace(ovTodos);
+        const q = kbSearchQuery.toLowerCase();
+
+        return ovTodos.filter(t => {
+            if (kbMemberFilter) {
+                const meta = resolveTodoAssignee(t);
+                if (kbMemberFilter === '__mine__') {
+                    if (!meta.isMine && !meta.isShared) return false;
+                } else {
+                    if ((meta.email || '').toLowerCase() !== kbMemberFilter.toLowerCase()) return false;
+                }
+            }
+            if (q) {
+                const hay = [
+                    t.title || '',
+                    t.project || '',
+                    t.description || '',
+                    t.assignee || '',
+                    ...(Array.isArray(t.tags) ? t.tags : [])
+                ].join(' ').toLowerCase();
+                if (!hay.includes(q)) return false;
+            }
+            return true;
+        });
+    }
+
+    function renderKanbanHeaderMetrics() {
+        const el = document.getElementById('kb-header-metrics');
+        if (!el) return;
+        const total = ovTodos.length;
+        const inProg = ovTodos.filter(t => {
+            const st = getTodoNormalizedStatus(t);
+            return st === 'in_progress' || st === 'in_review';
+        }).length;
+        const doneCount = ovTodos.filter(t => getTodoNormalizedStatus(t) === 'done').length;
+        const minePending = ovTodos.filter(t => !t.done && resolveTodoAssignee(t).isMine).length;
+
+        el.innerHTML = `
+            <span class="kb-metric-pill">${total} en total</span>
+            <span class="kb-metric-pill">${inProg} en marxa</span>
+            <span class="kb-metric-pill">${doneCount} completades</span>
+            ${minePending > 0 ? `<span class="kb-metric-pill is-mine">${minePending} assignades a tu</span>` : ''}
+        `;
+    }
+
+    function buildKanbanCardHtml(todo) {
+        const st = getTodoNormalizedStatus(todo);
+        const assigneeMeta = resolveTodoAssignee(todo);
+        const currentVal = assigneeMeta.user ? (assigneeMeta.user.email || '').toLowerCase() : '';
+        const assigneeLabel = assigneeMeta.isShared ? 'Tots' : assigneeMeta.label;
+        const avatarHtml = buildUserAvatarChipHtml(assigneeMeta.user, 18, false);
+
+        const subtasks = Array.isArray(todo.subtasks) ? todo.subtasks : [];
+        const comments = Array.isArray(todo.comments) ? todo.comments : [];
+        const tags = Array.isArray(todo.tags) ? todo.tags : [];
+        const pct = computeTodoProgress(todo);
+        const dueInfo = computeDueBadgeInfo(todo.due_date, st === 'done');
+
+        const tagsHtml = tags.map(tg => `<span class="kb-tag ${getKanbanTagClass(tg)}">${window.db.escapeHTML(tg)}</span>`).join('');
+
+        const subStatLabel = subtasks.length > 0
+            ? `${subtasks.filter(s => s.done).length}/${subtasks.length}`
+            : '0';
+
+        // Next status quick cycle button for touch/fast click
+        const colIds = KANBAN_COLUMNS.map(c => c.id);
+        const nextStatus = colIds[(colIds.indexOf(st) + 1) % colIds.length];
+        const nextColLabel = KANBAN_COLUMNS.find(c => c.id === nextStatus)?.label || '';
+
+        return `
+            <article class="kb-card is-status-${st} ${assigneeMeta.isMine && st !== 'done' ? 'is-mine-highlight' : ''}" draggable="true" data-todo-id="${window.db.escapeHTML(todo.id)}">
+                <div class="kb-card-top">
+                    <span class="kb-card-area">Àrea: <strong>${window.db.escapeHTML(todo.project || 'General')}</strong></span>
+                    <div class="kb-card-top-actions">
+                        <button type="button" class="kb-card-mini-btn btn-kb-advance" data-todo-id="${window.db.escapeHTML(todo.id)}" data-next-status="${nextStatus}" title="Moure a: ${window.db.escapeHTML(nextColLabel)}">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                        </button>
+                        <button type="button" class="kb-card-mini-btn btn-kb-edit" data-todo-id="${window.db.escapeHTML(todo.id)}" title="Editar tasca">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="kb-card-body" data-open-card="${window.db.escapeHTML(todo.id)}">
+                    <h4 class="kb-card-title">${window.db.escapeHTML(todo.title)}</h4>
+                    ${todo.description ? `<p class="kb-card-desc-preview">${window.db.escapeHTML(todo.description)}</p>` : ''}
+                    <div class="kb-card-meta-row">
+                        <button type="button" class="kb-card-assignee-btn ${assigneeMeta.isMine ? 'is-mine' : ''}" data-kb-assignee-id="${window.db.escapeHTML(todo.id)}" data-current-email="${window.db.escapeHTML(currentVal)}" title="Canviar responsable">
+                            ${avatarHtml}
+                            <span>${window.db.escapeHTML(assigneeLabel)}</span>
+                        </button>
+                        ${tagsHtml}
+                    </div>
+                </div>
+
+                <div class="kb-card-footer" data-open-card="${window.db.escapeHTML(todo.id)}">
+                    <div class="kb-card-stats">
+                        <span class="kb-stat-item" title="Subtasques">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"></rect><line x1="7" y1="9" x2="17" y2="9"></line><line x1="7" y1="14" x2="13" y2="14"></line></svg>
+                            <span>${subStatLabel}</span>
+                        </span>
+                        <span class="kb-stat-item ${pct >= 100 ? 'is-complete' : ''}" title="Progrés">
+                            ${buildProgressRingSvg(pct)}
+                            <span>${pct}%</span>
+                        </span>
+                        <span class="kb-stat-item" title="Comentaris">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                            <span>${comments.length}</span>
+                        </span>
+                    </div>
+                    ${dueInfo ? `
+                        <span class="kb-due-chip ${dueInfo.cls}" title="Data límit: ${window.db.escapeHTML(todo.due_date || '')}">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                            <span>${window.db.escapeHTML(dueInfo.text)}</span>
+                        </span>
+                    ` : '<span></span>'}
+                </div>
+            </article>
+        `;
+    }
+
+    function getDragAfterElement(container, y) {
+        const draggableElements = [...container.querySelectorAll('.kb-card:not(.is-dragging)')];
+        return draggableElements.reduce((closest, child) => {
+            const box = child.getBoundingClientRect();
+            const offset = y - box.top - box.height / 2;
+            if (offset < 0 && offset > closest.offset) {
+                return { offset, element: child };
+            }
+            return closest;
+        }, { offset: Number.NEGATIVE_INFINITY, element: null }).element;
+    }
+
+    function renderKanbanBoardView(workspace, filtered) {
+        const columnsHtml = KANBAN_COLUMNS.map(col => {
+            const cards = filtered
+                .filter(t => getTodoNormalizedStatus(t) === col.id)
+                .sort((a, b) => (a.order || 0) - (b.order || 0));
+
+            const isQuickAdding = (kbInlineAddColumn === col.id);
+
+            const quickAddHtml = isQuickAdding ? `
+                <div class="kb-quick-composer" data-quick-col="${col.id}">
+                    <input type="text" class="kb-quick-title-input" placeholder="Títol de la tasca..." autocomplete="off">
+                    <div class="kb-quick-composer-actions">
+                        <div style="display:inline-flex;gap:0.35rem;">
+                            <button type="button" class="kb-btn-primary btn-kb-quick-save" data-col="${col.id}" style="height:30px;padding:0 0.7rem !important;font-size:0.75rem !important;">Afegir</button>
+                            <button type="button" class="kb-btn-outline btn-kb-quick-cancel" style="height:30px;padding:0 0.6rem !important;font-size:0.75rem !important;">Cancel·lar</button>
+                        </div>
+                        <button type="button" class="kb-col-icon-btn btn-kb-quick-expand" data-col="${col.id}" title="Obrir formulari complet" style="width:auto;padding:0 6px !important;font-size:0.72rem !important;font-weight:600 !important;">Detalls ↗</button>
+                    </div>
+                </div>
+            ` : `
+                <button type="button" class="kb-add-card-trigger btn-kb-open-quick" data-col="${col.id}">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    <span>Afegir tasca</span>
+                </button>
+            `;
+
+            return `
+                <section class="kb-column" data-col-id="${col.id}">
+                    <div class="kb-col-header">
+                        <div class="kb-col-header-left">
+                            <span class="kb-col-accent is-${col.id}"></span>
+                            <span class="kb-col-title">${window.db.escapeHTML(col.label)}</span>
+                            <span class="kb-col-count">${cards.length}</span>
+                        </div>
+                        <div class="kb-col-actions">
+                            <button type="button" class="kb-col-icon-btn btn-kb-col-plus" data-col="${col.id}" title="Afegir tasca en ${window.db.escapeHTML(col.label)}">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                            </button>
+                            <button type="button" class="kb-col-icon-btn btn-kb-col-menu" data-col="${col.id}" title="Més opcions">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="19" r="1"></circle></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="kb-cards-stack" data-stack-col="${col.id}">
+                        ${cards.length > 0 ? cards.map(buildKanbanCardHtml).join('') : `<div class="kb-empty-col">${col.emptyText}</div>`}
+                    </div>
+
+                    ${quickAddHtml}
+                </section>
+            `;
+        }).join('');
+
+        workspace.innerHTML = `<div class="kb-board">${columnsHtml}</div>`;
+
+        // Bind card clicks (open detail modal)
+        workspace.querySelectorAll('[data-open-card]').forEach(el => {
+            el.addEventListener('click', (e) => {
+                if (e.target.closest('button')) return;
+                openKanbanTaskModal(el.getAttribute('data-open-card'));
+            });
+        });
+
+        workspace.querySelectorAll('.btn-kb-edit').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                openKanbanTaskModal(btn.getAttribute('data-todo-id'));
+            });
+        });
+
+        // Quick status advance button
+        workspace.querySelectorAll('.btn-kb-advance').forEach(btn => {
+            btn.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                const id = btn.getAttribute('data-todo-id');
+                const nextSt = btn.getAttribute('data-next-status') || 'todo';
+                const applyMove = (list) => {
+                    const t = list.find(x => x.id === id);
+                    if (t) {
+                        t.status = nextSt;
+                        t.done = (nextSt === 'done');
+                    }
+                    return list;
+                };
+                applyMove(ovTodos);
+                syncRenderAllTaskViews();
+                ovTodos = await window.db.updateAdminTodos(applyMove);
+                syncRenderAllTaskViews();
+                const colLbl = KANBAN_COLUMNS.find(c => c.id === nextSt)?.label || nextSt;
+                showAdminToast(`Moguda a «${colLbl}»`);
+            });
+        });
+
+        // Inline assignee popover on card
+        workspace.querySelectorAll('[data-kb-assignee-id]').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const id = btn.getAttribute('data-kb-assignee-id');
+                const currentEmail = btn.getAttribute('data-current-email') || '';
+                openBentoAssigneeMenu(btn, currentEmail, async (chosenEmail) => {
+                    const sel = (chosenEmail || '').trim().toLowerCase();
+                    const matchedUser = sel ? ovAdminUsers.find(u => (u.email || '').toLowerCase() === sel) : null;
+                    const assignerProfile = currentUser ? getProfile(currentUser) : { name: 'Admin' };
+                    const applyAssignee = (list) => {
+                        const t = list.find(item => item.id === id);
+                        if (t) {
+                            t.assignee = matchedUser ? matchedUser.display_name : 'Tots';
+                            t.assignee_email = matchedUser ? matchedUser.email : '';
+                            t.assignee_id = matchedUser ? matchedUser.id : '';
+                            t.created_by = assignerProfile.name || t.created_by || '';
+                            t.created_by_email = (currentUser && currentUser.email) ? currentUser.email : (t.created_by_email || '');
+                        }
+                        return list;
+                    };
+                    applyAssignee(ovTodos);
+                    syncRenderAllTaskViews();
+                    ovTodos = await window.db.updateAdminTodos(applyAssignee);
+                    syncRenderAllTaskViews();
+                    showAdminToast(matchedUser ? `Tasca assignada a ${matchedUser.display_name}` : 'Tasca assignada a Tots');
+                });
+            });
+        });
+
+        // Column + and quick add triggers
+        const openQuickFor = (colId) => {
+            kbInlineAddColumn = colId;
+            renderKanbanWorkspace();
+            const inp = workspace.querySelector(`.kb-quick-composer[data-quick-col="${colId}"] .kb-quick-title-input`);
+            if (inp) inp.focus();
+        };
+
+        workspace.querySelectorAll('.btn-kb-open-quick, .btn-kb-col-plus').forEach(btn => {
+            btn.addEventListener('click', () => openQuickFor(btn.getAttribute('data-col')));
+        });
+
+        workspace.querySelectorAll('.btn-kb-col-menu').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                openColumnContextMenu(btn, btn.getAttribute('data-col'));
+            });
+        });
+
+        workspace.querySelectorAll('.btn-kb-quick-cancel').forEach(btn => {
+            btn.addEventListener('click', () => {
+                kbInlineAddColumn = null;
+                renderKanbanWorkspace();
+            });
+        });
+
+        workspace.querySelectorAll('.btn-kb-quick-expand').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const colId = btn.getAttribute('data-col') || 'todo';
+                const inp = workspace.querySelector(`.kb-quick-composer[data-quick-col="${colId}"] .kb-quick-title-input`);
+                const draftTitle = inp ? inp.value.trim() : '';
+                kbInlineAddColumn = null;
+                renderKanbanWorkspace();
+                openKanbanTaskModal(null, colId);
+                if (draftTitle) {
+                    const modalTitle = document.getElementById('kb-task-title');
+                    if (modalTitle) modalTitle.value = draftTitle;
+                }
+            });
+        });
+
+        const submitQuickCard = async (colId) => {
+            const inp = workspace.querySelector(`.kb-quick-composer[data-quick-col="${colId}"] .kb-quick-title-input`);
+            const title = inp ? inp.value.trim() : '';
+            if (!title) return;
+            const creatorProfile = currentUser ? getProfile(currentUser) : { name: 'Admin' };
+            const newTodo = {
+                id: 'todo-' + Date.now(),
+                title,
+                status: colId,
+                done: colId === 'done',
+                project: 'General',
+                tags: [],
+                description: '',
+                due_date: '',
+                assignee: 'Tots',
+                assignee_email: '',
+                assignee_id: '',
+                created_by: creatorProfile.name || '',
+                created_by_email: (currentUser && currentUser.email) ? currentUser.email : '',
+                subtasks: [],
+                comments: [],
+                order: ovTodos.filter(t => getTodoNormalizedStatus(t) === colId).length,
+                created_at: new Date().toISOString()
+            };
+            kbInlineAddColumn = null;
+            ovTodos = [...ovTodos, newTodo];
+            syncRenderAllTaskViews();
+            ovTodos = await window.db.updateAdminTodos(latest => {
+                const filteredList = latest.filter(t => t.id !== newTodo.id);
+                return [...filteredList, newTodo];
+            });
+            syncRenderAllTaskViews();
+        };
+
+        workspace.querySelectorAll('.btn-kb-quick-save').forEach(btn => {
+            btn.addEventListener('click', () => submitQuickCard(btn.getAttribute('data-col')));
+        });
+
+        workspace.querySelectorAll('.kb-quick-title-input').forEach(inp => {
+            inp.addEventListener('keydown', (e) => {
+                const colId = inp.closest('.kb-quick-composer')?.getAttribute('data-quick-col') || 'todo';
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    submitQuickCard(colId);
+                } else if (e.key === 'Escape') {
+                    kbInlineAddColumn = null;
+                    renderKanbanWorkspace();
+                }
+            });
+        });
+
+        // HTML5 Drag & Drop across columns + vertical reordering
+        workspace.querySelectorAll('.kb-card').forEach(cardEl => {
+            cardEl.addEventListener('dragstart', (e) => {
+                kbDraggedTodoId = cardEl.getAttribute('data-todo-id');
+                if (e.dataTransfer) {
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', kbDraggedTodoId);
+                }
+                requestAnimationFrame(() => cardEl.classList.add('is-dragging'));
+            });
+
+            cardEl.addEventListener('dragend', () => {
+                cardEl.classList.remove('is-dragging');
+                workspace.querySelectorAll('.kb-column.is-drag-over').forEach(c => c.classList.remove('is-drag-over'));
+                kbDraggedTodoId = null;
+            });
+        });
+
+        workspace.querySelectorAll('.kb-column').forEach(colEl => {
+            const targetStatus = colEl.getAttribute('data-col-id');
+            const stackEl = colEl.querySelector('.kb-cards-stack');
+
+            colEl.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+                colEl.classList.add('is-drag-over');
+
+                const draggingEl = workspace.querySelector('.kb-card.is-dragging');
+                if (!draggingEl || !stackEl) return;
+
+                const emptyPlaceholder = stackEl.querySelector('.kb-empty-col');
+                if (emptyPlaceholder) emptyPlaceholder.remove();
+
+                const afterElement = getDragAfterElement(stackEl, e.clientY);
+                if (!afterElement) {
+                    stackEl.appendChild(draggingEl);
+                } else {
+                    stackEl.insertBefore(draggingEl, afterElement);
+                }
+            });
+
+            colEl.addEventListener('dragleave', (e) => {
+                if (!colEl.contains(e.relatedTarget)) {
+                    colEl.classList.remove('is-drag-over');
+                }
+            });
+
+            colEl.addEventListener('drop', async (e) => {
+                e.preventDefault();
+                colEl.classList.remove('is-drag-over');
+                const droppedId = kbDraggedTodoId || (e.dataTransfer ? e.dataTransfer.getData('text/plain') : '');
+                if (!droppedId || !stackEl) return;
+
+                const orderedIdsInCol = [...stackEl.querySelectorAll('.kb-card')].map(el => el.getAttribute('data-todo-id'));
+
+                const applyDrop = (list) => {
+                    normalizeTodoListInPlace(list);
+                    const moved = list.find(t => t.id === droppedId);
+                    if (moved) {
+                        moved.status = targetStatus;
+                        moved.done = (targetStatus === 'done');
+                    }
+                    orderedIdsInCol.forEach((id, index) => {
+                        const item = list.find(t => t.id === id);
+                        if (item) item.order = index;
+                    });
+                    return list;
+                };
+
+                applyDrop(ovTodos);
+                syncRenderAllTaskViews();
+                ovTodos = await window.db.updateAdminTodos(applyDrop);
+                syncRenderAllTaskViews();
+            });
+        });
+    }
+
+    function renderKanbanGroupedRowsView(workspace, groups) {
+        const checkSvg = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+
+        if (groups.every(g => g.items.length === 0)) {
+            workspace.innerHTML = `
+                <div style="padding: 3rem 1.5rem; text-align: center; background: #ffffff; border: 1px dashed #dcdce4; border-radius: 18px; color: #71717a;">
+                    <div style="font-weight: 700; color: #18181b; font-size: 0.98rem; margin-bottom: 0.3rem;">Cap tasca trobada</div>
+                    <div style="font-size: 0.83rem;">Prova a netejar els filtres o crea una nova tasca.</div>
+                </div>
+            `;
+            return;
+        }
+
+        workspace.innerHTML = groups.filter(g => g.items.length > 0).map(g => `
+            <div class="kb-list-group">
+                <div class="kb-list-group-head">
+                    <div style="display:inline-flex;align-items:center;gap:0.55rem;">
+                        <span class="kb-col-accent ${g.accentCls || 'is-todo'}"></span>
+                        <strong style="font-size:0.88rem;color:#18181b;">${window.db.escapeHTML(g.title)}</strong>
+                        <span class="kb-col-count">${g.items.length}</span>
+                    </div>
+                </div>
+                <div>
+                    ${g.items.map(todo => {
+                        const st = getTodoNormalizedStatus(todo);
+                        const assigneeMeta = resolveTodoAssignee(todo);
+                        const pct = computeTodoProgress(todo);
+                        const dueInfo = computeDueBadgeInfo(todo.due_date, st === 'done');
+                        const tags = Array.isArray(todo.tags) ? todo.tags.slice(0, 2) : [];
+                        return `
+                            <div class="kb-list-row" data-list-open="${window.db.escapeHTML(todo.id)}">
+                                <button type="button" class="ov-check-btn btn-kb-list-toggle ${st === 'done' ? 'is-done' : ''}" data-todo-id="${window.db.escapeHTML(todo.id)}">
+                                    ${checkSvg}
+                                </button>
+                                <div style="min-width:0;">
+                                    <div style="font-weight:700;font-size:0.86rem;color:${st === 'done' ? '#a1a1aa' : '#18181b'};${st === 'done' ? 'text-decoration:line-through;' : ''}white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                                        ${window.db.escapeHTML(todo.title)}
+                                    </div>
+                                    <div style="display:flex;gap:0.35rem;margin-top:3px;flex-wrap:wrap;">
+                                        ${tags.map(tg => `<span class="kb-tag ${getKanbanTagClass(tg)}" style="font-size:0.63rem;padding:1px 6px;">${window.db.escapeHTML(tg)}</span>`).join('')}
+                                    </div>
+                                </div>
+                                <div class="kb-list-col-hide-md" style="font-size:0.76rem;color:#71717a;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                                    ${window.db.escapeHTML(todo.project || 'General')}
+                                </div>
+                                <div class="kb-list-col-hide-md" style="display:inline-flex;align-items:center;gap:0.4rem;font-size:0.76rem;font-weight:600;color:#3f3f46;">
+                                    ${buildUserAvatarChipHtml(assigneeMeta.user, 20)}
+                                    <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${window.db.escapeHTML(assigneeMeta.isShared ? 'Tots' : assigneeMeta.label)}</span>
+                                </div>
+                                <div class="kb-list-col-hide-md" style="display:inline-flex;align-items:center;gap:0.4rem;font-size:0.75rem;font-weight:600;color:#71717a;">
+                                    ${buildProgressRingSvg(pct)}
+                                    <span>${pct}%</span>
+                                </div>
+                                <div>
+                                    ${dueInfo ? `<span class="kb-due-chip ${dueInfo.cls}">${window.db.escapeHTML(dueInfo.text)}</span>` : '<span style="font-size:0.73rem;color:#c4c4cc;">Sense data</span>'}
+                                </div>
+                                <button type="button" class="kb-card-mini-btn" title="Editar">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                                </button>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            </div>
+        `).join('');
+
+        workspace.querySelectorAll('.btn-kb-list-toggle').forEach(btn => {
+            btn.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                const id = btn.getAttribute('data-todo-id');
+                const applyToggle = (list) => {
+                    const item = list.find(x => x.id === id);
+                    if (item) {
+                        const nextDone = !item.done;
+                        item.done = nextDone;
+                        item.status = nextDone ? 'done' : 'todo';
+                    }
+                    return list;
+                };
+                applyToggle(ovTodos);
+                syncRenderAllTaskViews();
+                ovTodos = await window.db.updateAdminTodos(applyToggle);
+                syncRenderAllTaskViews();
+            });
+        });
+
+        workspace.querySelectorAll('[data-list-open]').forEach(row => {
+            row.addEventListener('click', (e) => {
+                if (e.target.closest('.btn-kb-list-toggle')) return;
+                openKanbanTaskModal(row.getAttribute('data-list-open'));
+            });
+        });
+    }
+
+    function renderKanbanWorkspace() {
+        const workspace = document.getElementById('kb-workspace');
+        if (!workspace) return;
+
+        renderKanbanHeaderMetrics();
+        const filtered = getFilteredKanbanTodos();
+
+        if (kbCurrentView === 'board') {
+            renderKanbanBoardView(workspace, filtered);
+            return;
+        }
+
+        if (kbCurrentView === 'list') {
+            const groups = KANBAN_COLUMNS.map(col => ({
+                title: col.label,
+                accentCls: `is-${col.id}`,
+                items: filtered.filter(t => getTodoNormalizedStatus(t) === col.id).sort((a, b) => (a.order || 0) - (b.order || 0))
+            }));
+            renderKanbanGroupedRowsView(workspace, groups);
+            return;
+        }
+
+        if (kbCurrentView === 'timeline') {
+            const today = getMadridTodayStr();
+            const d7 = new Date(today + 'T12:00:00');
+            d7.setDate(d7.getDate() + 7);
+            const next7Str = d7.toISOString().split('T')[0];
+
+            const sortByDate = (arr) => [...arr].sort((a, b) => (a.due_date || '9999-12-31').localeCompare(b.due_date || '9999-12-31'));
+
+            const groups = [
+                { title: 'Aquesta setmana (pròxims 7 dies)', accentCls: 'is-in_progress', items: sortByDate(filtered.filter(t => t.due_date && t.due_date <= next7Str)) },
+                { title: 'Pròximes setmanes', accentCls: 'is-todo', items: sortByDate(filtered.filter(t => t.due_date && t.due_date > next7Str)) },
+                { title: 'Sense data assignada', accentCls: 'is-in_review', items: filtered.filter(t => !t.due_date) }
+            ];
+            renderKanbanGroupedRowsView(workspace, groups);
+            return;
+        }
+
+        if (kbCurrentView === 'due') {
+            const today = getMadridTodayStr();
+            const d3 = new Date(today + 'T12:00:00');
+            d3.setDate(d3.getDate() + 3);
+            const soonStr = d3.toISOString().split('T')[0];
+            const activeWithDue = filtered.filter(t => !t.done && t.due_date).sort((a, b) => a.due_date.localeCompare(b.due_date));
+
+            const groups = [
+                { title: 'Vençudes (Urgent)', accentCls: 'is-in_progress', items: activeWithDue.filter(t => t.due_date < today) },
+                { title: 'Vencen hui o en ≤ 3 dies', accentCls: 'is-in_review', items: activeWithDue.filter(t => t.due_date >= today && t.due_date <= soonStr) },
+                { title: 'Pròxims venciments', accentCls: 'is-todo', items: activeWithDue.filter(t => t.due_date > soonStr) }
+            ];
+            renderKanbanGroupedRowsView(workspace, groups);
+        }
     }
 
 });

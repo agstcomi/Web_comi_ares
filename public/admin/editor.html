@@ -14,7 +14,7 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com https://cdn.jsdelivr.net 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self'; frame-ancestors 'self'; form-action 'self';">
 
     <!-- Stylesheets -->
-    <link rel="stylesheet" href="../css/styles.css?v=1.14">
+    <link rel="stylesheet" href="../css/styles.css?v=1.34">
     
     <!-- Lucide Icons CDN (F10: versio anclada) -->
     <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
@@ -27,13 +27,13 @@
             background-color: var(--bg-secondary);
         }
         .editor-container {
-            max-width: 900px;
+            max-width: 1180px;
             margin: calc(var(--header-height) + 3rem) auto 6rem auto;
             padding: 3rem;
             border: 1px solid var(--border-color);
             background-color: var(--bg-primary);
             box-shadow: 0 4px 30px rgba(0, 0, 0, 0.02);
-            border-radius: 8px;
+            border-radius: 16px;
         }
         .editor-btn-group {
             display: flex;
@@ -51,7 +51,7 @@
         }
     </style>
 </head>
-<body>
+<body class="admin-body">
 
     <!-- Header -->
     <header class="main-header">

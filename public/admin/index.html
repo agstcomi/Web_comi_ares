@@ -28,7 +28,7 @@
     ">
 
     <!-- Stylesheets -->
-    <link rel="stylesheet" href="../css/styles.css?v=1.33">
+    <link rel="stylesheet" href="../css/styles.css?v=1.34">
     
     <!-- Lucide Icons CDN (F10: versió anclada) -->
     <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
@@ -115,7 +115,7 @@
         }
     </style>
 </head>
-<body>
+<body class="admin-body">
 
     <!-- Sidebar Overlay for Mobile Drawer -->
     <div class="admin-sidebar-overlay" id="sidebar-overlay"></div>
@@ -204,6 +204,11 @@
                 <button class="admin-tab-btn active" data-tab="tab-overview">
                     <i data-lucide="layout-dashboard" style="width: 18px; height: 18px; margin-right: 0.75rem;"></i>
                     Inici (Dashboard)
+                </button>
+                <button class="admin-tab-btn" data-tab="tab-tasks">
+                    <i data-lucide="kanban" style="width: 18px; height: 18px; margin-right: 0.75rem;"></i>
+                    <span>Tasques</span>
+                    <span id="sidebar-tasks-badge" class="admin-sidebar-badge" style="display: none;">0</span>
                 </button>
                 <button class="admin-tab-btn" data-tab="tab-home">
                     <i data-lucide="layout" style="width: 18px; height: 18px; margin-right: 0.75rem;"></i>
@@ -329,6 +334,10 @@
                                 </h3>
                                 <div style="display: flex; align-items: center; gap: 0.45rem;">
                                     <button type="button" class="ov-icon-pill" id="ov-todos-filter-btn" data-filter="all" title="Filtrar vista de tasques">Totes</button>
+                                    <button type="button" class="ov-icon-pill" id="ov-btn-open-kanban" title="Obrir tauler Kanban complet">
+                                        <span>Tauler</span>
+                                        <i data-lucide="arrow-up-right" style="width: 13px; height: 13px;"></i>
+                                    </button>
                                     <button type="button" class="ov-btn-black" id="ov-btn-toggle-todo-form">
                                         <i data-lucide="plus" style="width: 14px; height: 14px;"></i>
                                         <span>Afegir</span>
@@ -367,6 +376,62 @@
                         <div id="ov-analytics-body">
                             <div style="padding: 2rem; text-align: center; color: var(--text-muted); font-size: 0.85rem;">Carregant analítica web...</div>
                         </div>
+                    </div>
+                </div>
+
+                <!-- KANBAN TASKS PANEL (INSPIRAT EN TASKK UI/UX) -->
+                <div class="admin-panel" id="tab-tasks">
+                    <!-- Breadcrumb -->
+                    <div class="kb-breadcrumb">
+                        <button type="button" class="kb-bc-home-btn" id="kb-bc-home" title="Tornar a Inici">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                            <span>Inici</span>
+                        </button>
+                        <span class="kb-bc-sep">›</span>
+                        <span class="kb-bc-muted">Tasques</span>
+                        <span class="kb-bc-sep">›</span>
+                        <span class="kb-bc-pill" id="kb-bc-active-view">Tauler</span>
+                    </div>
+
+                    <!-- Title & Live Counters -->
+                    <div class="kb-title-row">
+                        <h3 class="kb-main-title">Gestió de Tasques</h3>
+                        <div class="kb-header-metrics" id="kb-header-metrics"></div>
+                    </div>
+
+                    <!-- Sub-Toolbar: View Switcher + Search + Filter + New Task -->
+                    <div class="kb-toolbar">
+                        <div class="kb-toolbar-left">
+                            <div class="kb-view-tabs" role="tablist" aria-label="Vista de tasques">
+                                <button type="button" class="kb-view-tab active" data-kb-view="board">Tauler</button>
+                                <button type="button" class="kb-view-tab" data-kb-view="list">Llista</button>
+                                <button type="button" class="kb-view-tab" data-kb-view="timeline">Cronograma</button>
+                                <button type="button" class="kb-view-tab" data-kb-view="due">Venciments</button>
+                            </div>
+                        </div>
+
+                        <div class="kb-toolbar-right">
+                            <div class="kb-search-box">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                                <input type="text" id="kb-search-input" placeholder="Cercar tasca o àrea..." autocomplete="off">
+                                <button type="button" id="kb-search-clear" class="kb-search-clear" style="display: none;" aria-label="Netejar cerca">&times;</button>
+                            </div>
+
+                            <button type="button" class="kb-btn-outline" id="kb-filter-member-btn" aria-haspopup="listbox" aria-expanded="false">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                                <span id="kb-filter-member-label">Tots els membres</span>
+                            </button>
+
+                            <button type="button" class="kb-btn-primary" id="kb-btn-new-task">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                                <span>Nova tasca</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Dynamic Workspace (Kanban Board / List / Timeline / Due) -->
+                    <div id="kb-workspace" class="kb-workspace">
+                        <div style="padding: 3rem; text-align: center; color: var(--text-muted); font-size: 0.9rem;">Carregant tauler de tasques...</div>
                     </div>
                 </div>
                 
@@ -1282,6 +1347,120 @@
         </div>
     </div>
 
+    <!-- Modal Detall / Creació de Tasca Kanban -->
+    <div class="admin-form-modal" id="modal-kanban-task">
+        <div class="admin-modal-content kb-task-modal-content">
+            <div class="admin-modal-header" style="align-items: center; gap: 0.75rem;">
+                <div style="display: flex; align-items: center; gap: 0.6rem; min-width: 0;">
+                    <span id="kb-modal-status-dot" class="kb-status-dot is-todo"></span>
+                    <h3 id="kb-modal-heading" style="margin: 0; font-size: 1.15rem; text-transform: none; letter-spacing: -0.01em;">Nova tasca</h3>
+                </div>
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <button type="button" id="kb-modal-delete-btn" class="kb-modal-del-btn" style="display: none;" title="Eliminar tasca">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
+                        <span>Eliminar</span>
+                    </button>
+                    <button type="button" class="admin-modal-close" onclick="closeModal('modal-kanban-task')">&times;</button>
+                </div>
+            </div>
+
+            <form id="form-kanban-task">
+                <input type="hidden" id="kb-task-id">
+
+                <div class="form-group" style="margin-bottom: 1.1rem;">
+                    <label for="kb-task-title">Títol de la tasca</label>
+                    <input type="text" id="kb-task-title" class="kb-modal-input kb-modal-title-input" required placeholder="Ex: Confirmar equip de so i il·luminació">
+                </div>
+
+                <div class="kb-modal-grid-2">
+                    <div class="form-group" style="margin-bottom: 1rem;">
+                        <label for="kb-task-status">Columna / Estat</label>
+                        <select id="kb-task-status" class="kb-modal-input">
+                            <option value="todo">Per fer</option>
+                            <option value="in_progress">En curs</option>
+                            <option value="in_review">En revisió</option>
+                            <option value="done">Completada</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 1rem;">
+                        <label for="kb-task-project">Àrea / Esdeveniment</label>
+                        <input type="text" id="kb-task-project" class="kb-modal-input" list="kb-project-suggestions" placeholder="Ex: Abrasa'm, Festes d'Agost, Tenda...">
+                        <datalist id="kb-project-suggestions">
+                            <option value="General"></option>
+                            <option value="Abrasa'm"></option>
+                            <option value="Festes d'Agost"></option>
+                            <option value="Tenda"></option>
+                            <option value="Comunicació"></option>
+                            <option value="Sant Antoni"></option>
+                            <option value="Ajuntament"></option>
+                        </datalist>
+                    </div>
+                </div>
+
+                <div class="kb-modal-grid-2">
+                    <div class="form-group" style="margin-bottom: 1rem;">
+                        <label>Responsable</label>
+                        <input type="hidden" id="kb-task-assignee" value="">
+                        <button type="button" class="ov-assignee-trigger" id="kb-modal-assignee-btn" aria-haspopup="listbox" aria-expanded="false" style="height: 42px;">
+                            <span class="ov-assignee-trigger-left" id="kb-modal-assignee-content">
+                                <span>Tots (Comissió)</span>
+                            </span>
+                            <svg class="ov-assignee-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </button>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 1rem;">
+                        <label for="kb-task-due">Data límit</label>
+                        <input type="date" id="kb-task-due" class="kb-modal-input" style="height: 42px;">
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 1.1rem;">
+                    <label>Etiquetes</label>
+                    <div class="kb-tag-selector" id="kb-modal-tags-selector"></div>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 1.25rem;">
+                    <label for="kb-task-desc">Descripció o detalls</label>
+                    <textarea id="kb-task-desc" class="kb-modal-input" rows="3" placeholder="Afegeix notes, telèfons de contacte o instruccions per a la comissió..."></textarea>
+                </div>
+
+                <!-- Subtasks Checklist -->
+                <div class="kb-modal-section">
+                    <div class="kb-modal-section-head">
+                        <span class="kb-modal-section-title">Subtasques i progrés</span>
+                        <span class="kb-modal-progress-label" id="kb-modal-progress-label">0%</span>
+                    </div>
+                    <div class="kb-modal-progress-track">
+                        <div class="kb-modal-progress-fill" id="kb-modal-progress-fill" style="width: 0%;"></div>
+                    </div>
+                    <div class="kb-modal-subtasks-list" id="kb-modal-subtasks-list"></div>
+                    <div class="kb-modal-inline-add">
+                        <input type="text" id="kb-modal-subtask-input" class="kb-modal-input" placeholder="Nova subtasca... (Prem Enter per afegir)">
+                        <button type="button" id="kb-modal-subtask-add-btn" class="kb-btn-outline" style="height: 38px; flex-shrink: 0;">+ Afegir</button>
+                    </div>
+                </div>
+
+                <!-- Team Comments -->
+                <div class="kb-modal-section" style="margin-top: 1rem;">
+                    <div class="kb-modal-section-head">
+                        <span class="kb-modal-section-title">Comentaris de l'equip</span>
+                        <span class="kb-modal-count-chip" id="kb-modal-comments-count">0</span>
+                    </div>
+                    <div class="kb-modal-comments-list" id="kb-modal-comments-list"></div>
+                    <div class="kb-modal-inline-add">
+                        <input type="text" id="kb-modal-comment-input" class="kb-modal-input" placeholder="Escriu un comentari... (Prem Enter per afegir)">
+                        <button type="button" id="kb-modal-comment-add-btn" class="kb-btn-outline" style="height: 38px; flex-shrink: 0;">Comentar</button>
+                    </div>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 0.65rem; margin-top: 1.5rem; padding-top: 1.1rem; border-top: 1px solid #ededf2;">
+                    <button type="button" class="kb-btn-outline" onclick="closeModal('modal-kanban-task')">Cancel·lar</button>
+                    <button type="submit" class="kb-btn-primary" id="kb-modal-save-btn">Guardar tasca</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Toast Notifications Container -->
     <div id="admin-toast-container" style="position: fixed; bottom: 24px; right: 24px; z-index: 99999; display: flex; flex-direction: column; gap: 10px; max-width: 420px; pointer-events: none;"></div>
 
@@ -1296,8 +1475,8 @@
     </script>
 
     <!-- Scripts -->
-    <script src="/js/db.js?v=4.0" defer></script>
-    <script src="/admin/gestio.js?v=5.0" defer></script>
+    <script src="/js/db.js?v=4.1" defer></script>
+    <script src="/admin/gestio.js?v=5.1" defer></script>
     <script>
         function openModal(id) {
             const el = document.getElementById(id);
