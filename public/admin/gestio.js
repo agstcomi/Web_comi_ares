@@ -1663,20 +1663,26 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                     confirmMsg += "\nEstàs segur que vols continuar? Les dades existents es sobreescriuran/actualitzaran.";
 
-                    if (confirm(confirmMsg)) {
+                    const ok = await confirmAdminAction({
+                        title: 'Previsualització d\'importació (Dry-Run)',
+                        message: confirmMsg,
+                        confirmLabel: `Importar (${countNews + countEvents + countPhotos} ítems)`,
+                        danger: true
+                    });
+                    if (ok) {
                         // Importar només els ítems validats
                         const safeData = { news: validNews, events: validEvents, photos: validPhotos };
                         const result = await window.db.importBackup(safeData);
                         if (result.success) {
-                            alert("Còpia de seguretat importada correctament!");
+                            showAdminToast("Còpia de seguretat importada correctament!", 'success', 5000);
                             checkAuthState();
                         } else {
-                            alert("S'han produït errors durant la importació:\n" + result.errors.join("\n"));
+                            showAdminToast("Errors durant la importació: " + result.errors.join("; "), 'error', 7000);
                             checkAuthState();
                         }
                     }
                 } catch (err) {
-                    alert("Error en llegir o importar el fitxer: " + err.message);
+                    showAdminToast("Error en llegir o importar el fitxer: " + err.message, 'error', 6000);
                 }
                 inputImportDb.value = "";
             };
@@ -2253,13 +2259,20 @@ document.addEventListener('DOMContentLoaded', () => {
             if (descEsInput) descEsInput.value = config.description_es || '';
 
             if (config.target_date) {
-                const parts = config.target_date.split('T');
-                if (targetDateInput) targetDateInput.value = parts[0] || '2026-08-16';
+                const parts = String(config.target_date).split('T');
+                const isoDay = /^\d{4}-\d{2}-\d{2}$/.test(parts[0]) ? parts[0] : '2026-08-16';
+                if (targetDateInput) {
+                    targetDateInput.value = isoDay;
+                    targetDateInput.dispatchEvent(new Event('change', { bubbles: true }));
+                }
                 if (targetTimeInput && parts[1]) {
                     targetTimeInput.value = parts[1].substring(0, 5) || '00:00';
                 } else if (targetTimeInput) {
                     targetTimeInput.value = '00:00';
                 }
+            } else if (targetDateInput) {
+                targetDateInput.value = '2026-08-16';
+                targetDateInput.dispatchEvent(new Event('change', { bubbles: true }));
             }
         } catch (err) {
             console.error("Error loading countdown config in admin:", err);
@@ -3719,6 +3732,44 @@ document.addEventListener('DOMContentLoaded', () => {
                     alert(`Error enviant el correu de prova d'avís de recollida amb EmailJS:\n${err.text || err.message || JSON.stringify(err)}\n\nRecorda comprovar el Template ID de Recollida a EmailJS.`);
                 } finally {
                     btnTestPickup.disabled = false;
+                }
+            });
+        }
+
+        // P3: Botó de prova per a la plantilla EmailJS del Dinar Abrasa'm
+        const btnTestFood = document.getElementById('btn-test-food-email');
+        if (btnTestFood) {
+            btnTestFood.addEventListener('click', async () => {
+                const defaultEmail = (currentUser && currentUser.email) ? currentUser.email : '';
+                const testEmail = prompt("Escriu el correu on vols rebre la prova del Dinar Abrasa'm:", defaultEmail);
+                if (!testEmail || !testEmail.trim()) return;
+
+                const foodTemplateId = (document.getElementById('emailjs-food-template-id')?.value || localStorage.getItem('ares_emailjs_food_template_id') || 'template_abrasam').trim();
+                const dummyFoodReservation = {
+                    id: 'res-test-abrasam',
+                    name: 'Prova',
+                    surname: 'Comissió',
+                    email: testEmail.trim(),
+                    product_name: "Dinar Jornades Gastronòmiques «Abrasa'm»",
+                    product_slug: 'dinar-abrasam',
+                    size: 'Menú A (Adult)',
+                    quantity: 2,
+                    amount_cents: 3000,
+                    concept: 'PROVA-ABRASAM',
+                    notes: 'Sense gluten (prova)',
+                    items: [{ name: "Dinar Jornades Gastronòmiques «Abrasa'm»", size: 'Menú A (Adult)', quantity: 2, price: 15, is_food: true }]
+                };
+
+                btnTestFood.disabled = true;
+                showAdminToast(`🔄 Enviant correu de prova Abrasa'm a ${testEmail.trim()}...`, 'info', 3000);
+                try {
+                    await window.db.sendPickupNotificationEmail(dummyFoodReservation, foodTemplateId);
+                    showAdminToast(`✉️ Correu de prova Abrasa'm enviat amb èxit a ${testEmail.trim()}!`, 'success', 6000);
+                } catch (err) {
+                    console.error("Error enviant correu de prova Abrasa'm:", err);
+                    showAdminToast(`❌ Error EmailJS (Abrasa'm): ${err.text || err.message || err}`, 'error', 7000);
+                } finally {
+                    btnTestFood.disabled = false;
                 }
             });
         }

@@ -232,11 +232,6 @@
                             <i data-lucide="chevron-down" class="sb-group-chevron"></i>
                             <span>Web i Sistema</span>
                         </button>
-                        <div class="sb-group-actions">
-                            <button type="button" class="sb-group-mini-btn" id="sb-btn-edit-home-quick" title="Configurar portada">
-                                <i data-lucide="sliders-horizontal" style="width: 13px; height: 13px;"></i>
-                            </button>
-                        </div>
                     </div>
                     <div class="sb-group-items">
                         <button type="button" class="admin-tab-btn" data-tab="tab-home" data-sb-keywords="gestio portada home moduls benvinguda">
@@ -344,7 +339,7 @@
                             <button type="button" class="ov-pill-tab active" data-ov-view="all">Resum</button>
                             <button type="button" class="ov-pill-tab" data-ov-view="analytics">Analítica</button>
                             <button type="button" class="ov-pill-tab" data-ov-view="calendar">Calendari</button>
-                            <button type="button" class="ov-pill-tab" data-ov-view="todos">Tasques</button>
+                            <button type="button" class="ov-pill-tab" data-ov-view="todos" title="Obrir l'espai de Tasques">Tasques ↗</button>
                         </div>
                         <div class="ov-quick-actions">
                             <button type="button" class="ov-icon-pill" id="ov-btn-quick-news">
@@ -929,6 +924,9 @@
                                 <button type="button" id="btn-test-pickup-email" class="btn btn-sm btn-secondary" style="padding: 0.55rem 0.6rem; font-size: 0.8rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem; color: #2563eb; border-color: #bfdbfe; background: #eff6ff;" title="Enviar correu de prova d'avís de recollida">
                                     <i data-lucide="package" style="width: 14px; height: 14px;"></i> Prova Recollida
                                 </button>
+                                <button type="button" id="btn-test-food-email" class="btn btn-sm btn-secondary" style="padding: 0.55rem 0.6rem; font-size: 0.8rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem; color: #b45309; border-color: #fde68a; background: #fffbeb;" title="Enviar correu de prova del Dinar Abrasa'm">
+                                    <i data-lucide="utensils" style="width: 14px; height: 14px;"></i> Prova Abrasa'm
+                                </button>
                             </div>
                         </form>
                     </div>
@@ -976,7 +974,7 @@
                 <div class="admin-panel" id="tab-profile">
                     <h3>Perfil de l'Administrador</h3>
                     <p style="margin-bottom: 2rem;">
-                        Modifica el teu nom de visualització i la teua imatge de perfil. Aquestes dades es guarden de manera local vinculades al teu compte.
+                        Modifica el teu nom de visualització i la teua imatge de perfil. Aquestes dades es sincronitzen automàticament al núvol (Supabase Cloud) en tots els teus dispositius.
                     </p>
 
                     <div class="db-config-box" style="max-width: 600px;">
@@ -1016,7 +1014,7 @@
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
                         <div>
                             <h3>Gestió de Preguntes Freqüents (FAQs)</h3>
-                            <p style="margin-bottom: 0;">Gestiona les preguntes desplegables de la pàgina principal. S'inclouran automàticament en els metadades estructurades (Schema.org) per a millorar el SEO.</p>
+                            <p style="margin-bottom: 0;">Gestiona les preguntes desplegables de la pàgina principal. S'inclouran automàticament en les metadades estructurades (Schema.org) per a millorar el SEO.</p>
                         </div>
                         <button type="button" class="btn btn-sm" id="btn-new-faq" style="background-color: var(--text-primary); color: var(--bg-primary); border-color: var(--text-primary); display: flex; align-items: center; gap: 0.5rem;">
                             <i data-lucide="plus" style="width: 14px; height: 14px;"></i> Nova FAQ
@@ -1119,7 +1117,7 @@
 
 
     <!-- Event Modal -->
-    <div class="admin-form-modal" id="modal-event">
+    <div class="admin-form-modal" id="modal-event" role="dialog" aria-modal="true" aria-labelledby="event-modal-title">
         <div class="admin-modal-content">
             <div class="admin-modal-header">
                 <h3 id="event-modal-title">Nou Acte</h3>
@@ -1209,7 +1207,7 @@
     </div>
 
     <!-- Photo Modal -->
-    <div class="admin-form-modal" id="modal-photo">
+    <div class="admin-form-modal" id="modal-photo" role="dialog" aria-modal="true">
         <div class="admin-modal-content">
             <div class="admin-modal-header">
                 <h3>Afegir Foto a Galeria</h3>
@@ -1295,7 +1293,7 @@
     </div>
 
     <!-- Product Modal -->
-    <div class="admin-form-modal" id="modal-product">
+    <div class="admin-form-modal" id="modal-product" role="dialog" aria-modal="true">
         <div class="admin-modal-content" style="max-width: 650px;">
             <div class="admin-modal-header">
                 <h3 id="product-modal-title">Nou Producte</h3>
@@ -1470,7 +1468,7 @@
     </div>
 
     <!-- Modal Notificació Massiva de Recollida -->
-    <div class="admin-form-modal" id="modal-broadcast-pickup">
+    <div class="admin-form-modal" id="modal-broadcast-pickup" role="dialog" aria-modal="true">
         <div class="admin-modal-content" style="max-width: 580px;">
             <div class="admin-modal-header">
                 <h3 style="display: flex; align-items: center; gap: 0.5rem; margin: 0;">
@@ -1720,7 +1718,7 @@
     <script src="/js/admin-theme.js?v=1.0" defer></script>
     <script src="/js/db.js?v=4.4" defer></script>
     <script src="/js/bento-datepicker.js?v=1.0" defer></script>
-    <script src="/admin/gestio.js?v=6.1" defer></script>
+    <script src="/admin/gestio.js?v=6.2" defer></script>
     <script>
         function openModal(id) {
             const el = document.getElementById(id);
