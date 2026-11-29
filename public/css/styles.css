@@ -874,44 +874,44 @@ nav.nav-menu ul li > a::after {
     }
 }
 
-/* Calendar Week View & Toggle styles */
+/* Calendar Week View & Toggle styles (Bento Design) */
 .calendar-title-toggle-group {
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: flex-start;
     gap: 0.35rem;
 }
 
 .calendar-mode-toggle {
-    display: flex;
-    background-color: var(--bg-secondary);
+    display: inline-flex;
+    background-color: #f4f4f7;
     padding: 2px;
-    border-radius: 20px;
-    border: 1px solid var(--border-color);
+    border-radius: 9px;
+    border: 1px solid #e6e6ee;
 }
 
 .mode-toggle-btn {
     background: none;
     border: none;
-    font-size: 0.65rem;
+    font-size: 0.66rem;
     font-weight: 700;
-    padding: 0.25rem 0.6rem;
-    border-radius: 20px;
+    padding: 0.22rem 0.55rem;
+    border-radius: 7px;
     cursor: pointer;
-    color: var(--text-muted);
-    transition: var(--transition);
+    color: #71717a;
+    transition: all 0.16s ease;
 }
 
 .mode-toggle-btn.active {
-    background-color: var(--text-primary);
-    color: var(--bg-primary);
+    background-color: #111111;
+    color: #ffffff;
 }
 
 .calendar-week-row {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
-    gap: 4px;
-    padding-top: 0.5rem;
+    gap: 5px;
+    padding-top: 0.35rem;
 }
 
 .calendar-week-row.slide-from-left {
@@ -928,48 +928,53 @@ nav.nav-menu ul li > a::after {
     align-items: center;
     justify-content: center;
     padding: 0.5rem 0.25rem;
-    border-radius: 12px;
+    border-radius: 11px;
     cursor: pointer;
-    background-color: transparent;
-    transition: var(--transition);
+    background-color: #f4f4f7;
+    border: 1px solid transparent;
+    transition: all 0.16s ease;
     user-select: none;
-    min-height: 52px;
+    min-height: 54px;
 }
 
-.calendar-week-day:hover {
-    background-color: var(--bg-secondary);
+.calendar-week-day:hover:not(.selected) {
+    background-color: #e4e4ec;
 }
 
 .calendar-week-day.selected {
-    background-color: var(--text-primary);
-    color: var(--bg-primary) !important;
+    background-color: #111111 !important;
+    border-color: #111111 !important;
+    color: #ffffff !important;
+    box-shadow: 0 5px 14px rgba(0, 0, 0, 0.18);
 }
 
 .calendar-week-day.selected .week-day-num,
 .calendar-week-day.selected .week-day-label {
-    color: var(--bg-primary) !important;
+    color: #ffffff !important;
 }
 
 .week-day-num {
-    font-size: 0.95rem;
+    font-size: 0.9rem;
     font-weight: 700;
-    color: var(--text-primary);
+    color: #27272a;
     margin-bottom: 2px;
 }
 
 .week-day-label {
     font-size: 0.6rem;
-    font-weight: 600;
-    color: var(--text-muted);
+    font-weight: 700;
+    color: #71717a;
     text-transform: uppercase;
+    letter-spacing: 0.03em;
 }
 
 /* Highlight today in week view */
-.calendar-week-day.today {
-    border: 1px solid var(--text-primary);
+.calendar-week-day.today:not(.selected) {
+    background-color: #ffffff;
+    border-color: #18181b;
 }
 
-/* Black dot for has-event in week view */
+/* Dot for has-event in week view */
 .calendar-week-day.has-event {
     position: relative;
 }
@@ -980,16 +985,25 @@ nav.nav-menu ul li > a::after {
     bottom: 4px;
     width: 4px;
     height: 4px;
-    background-color: var(--text-primary);
+    background-color: #18181b;
     border-radius: 50%;
 }
 
+.calendar-week-day.other-month.has-event::after {
+    background-color: #b4b4be;
+}
+
 .calendar-week-day.selected.has-event::after {
-    background-color: var(--bg-primary);
+    background-color: #ffffff;
 }
 
 .calendar-week-day.other-month {
-    opacity: 0.35;
+    background-color: #fafafd;
+}
+
+.calendar-week-day.other-month .week-day-num,
+.calendar-week-day.other-month .week-day-label {
+    color: #c4c4ce;
 }
 
 .programacio-main {
@@ -1101,55 +1115,76 @@ nav.nav-menu ul li > a::after {
     transform: translateY(-1px);
 }
 
-/* Calendar Widget */
+/* Calendar Widget (Unified Bento / Taskk Design) */
 .calendar-container {
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-color);
+    background-color: #ffffff;
+    border: 1px solid #e4e4ec;
     border-radius: 20px;
-    padding: 1.5rem;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.02);
+    padding: 1.25rem;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.03);
 }
 
 .calendar-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 1.25rem;
+    gap: 0.5rem;
+    margin-bottom: 0.95rem;
+}
+
+.calendar-header-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.calendar-nav-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
 }
 
 .calendar-month-year {
     font-family: var(--font-heading);
-    font-size: 1rem;
-    font-weight: 800;
-    color: var(--text-primary);
-    text-transform: uppercase;
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: #111111;
+    text-transform: none;
     letter-spacing: -0.01em;
     margin: 0;
+    line-height: 1.2;
+}
+
+.calendar-year-muted {
+    color: #9ca3af;
+    font-weight: 600;
 }
 
 .calendar-nav-btn {
-    background: none;
-    border: 1px solid var(--border-color);
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    display: flex;
+    background: #ffffff;
+    border: 1px solid #e4e4ea;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: var(--text-primary);
+    color: #3f3f46;
     cursor: pointer;
-    transition: var(--transition);
+    transition: all 0.16s ease;
     padding: 0;
 }
 
 .calendar-nav-btn:hover {
-    background-color: var(--bg-secondary);
-    border-color: var(--text-primary);
+    background-color: #f4f4f8;
+    border-color: #d4d4dc;
+    color: #111111;
 }
 
 .calendar-nav-btn svg {
-    width: 16px;
-    height: 16px;
+    width: 14px;
+    height: 14px;
     transition: transform 0.2s;
 }
 
@@ -1160,20 +1195,29 @@ nav.nav-menu ul li > a::after {
 .calendar-weekdays {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
+    gap: 5px;
     text-align: center;
-    font-size: 0.725rem;
+    font-size: 0.66rem;
     font-weight: 700;
-    color: var(--text-muted);
+    color: #a1a1aa;
     text-transform: uppercase;
-    margin-bottom: 0.75rem;
-    border-bottom: 1px solid var(--border-color);
-    padding-bottom: 0.5rem;
+    letter-spacing: 0.04em;
+    margin-bottom: 6px;
+}
+
+.calendar-weekdays > div {
+    padding: 2px 0;
+    transition: color 0.16s ease;
+}
+
+.calendar-weekdays > div.is-highlight {
+    color: #18181b;
 }
 
 .calendar-days {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
-    gap: 4px;
+    gap: 5px;
 }
 
 .calendar-day {
@@ -1182,33 +1226,42 @@ nav.nav-menu ul li > a::after {
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 0.85rem;
-    font-weight: 500;
-    color: var(--text-primary);
-    border-radius: 50%;
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #27272a;
+    background-color: #f4f4f7;
+    border: 1px solid transparent;
+    border-radius: 10px;
     cursor: pointer;
-    transition: var(--transition);
+    transition: all 0.16s ease;
     user-select: none;
 }
 
 .calendar-day:hover:not(.selected) {
-    background-color: var(--bg-secondary);
+    background-color: #e4e4ec;
+    color: #000000;
 }
 
 .calendar-day.other-month {
-    color: var(--text-muted);
-    opacity: 0.35;
+    background-color: #fafafd;
+    color: #c4c4ce;
+    font-weight: 500;
 }
 
-.calendar-day.today {
+.calendar-day.today:not(.selected) {
+    background-color: #ffffff;
+    border-color: #18181b;
+    color: #111111;
     font-weight: 700;
-    box-shadow: inset 0 0 0 1.5px var(--text-primary);
 }
 
 .calendar-day.selected {
-    background-color: var(--text-primary) !important;
-    color: var(--bg-primary) !important;
+    background-color: #111111 !important;
+    border-color: #111111 !important;
+    color: #ffffff !important;
     font-weight: 700;
+    box-shadow: 0 5px 14px rgba(0, 0, 0, 0.18);
 }
 
 .calendar-day.has-event::after {
@@ -1220,12 +1273,16 @@ nav.nav-menu ul li > a::after {
     width: 4px;
     height: 4px;
     border-radius: 50%;
-    background-color: var(--text-primary);
+    background-color: #18181b;
     transition: background-color 0.2s;
 }
 
+.calendar-day.other-month.has-event::after {
+    background-color: #b4b4be;
+}
+
 .calendar-day.selected.has-event::after {
-    background-color: var(--bg-primary);
+    background-color: #ffffff;
 }
 
 .sidebar-search {
@@ -2258,10 +2315,11 @@ nav.nav-menu ul li > a::after {
 }
 
 .admin-events-sidebar .calendar-widget-card {
-    background-color: var(--bg-secondary);
-    padding: 1rem;
-    border-radius: 18px;
-    border: 1px solid var(--border-color);
+    background-color: #ffffff;
+    padding: 1.15rem;
+    border-radius: 20px;
+    border: 1px solid #e4e4ec;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.03);
 }
 
 .admin-events-content {
@@ -7908,6 +7966,7 @@ body.admin-body.admin-logged-in {
     position: fixed;
     z-index: 100020;
     width: 286px;
+    margin: 0;
     background: #ffffff;
     border: 1px solid #e4e4ec;
     border-radius: 20px;
@@ -7921,7 +7980,19 @@ body.admin-body.admin-logged-in {
     box-sizing: border-box;
 }
 
+.bento-datepicker[popover] {
+    inset: auto;
+    overflow: visible;
+}
+
 .bento-datepicker.open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
+}
+
+.bento-datepicker:popover-open {
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
@@ -8031,6 +8102,10 @@ body.admin-body.admin-logged-in {
     letter-spacing: 0.04em;
 }
 
+.bdp-weekday.is-highlight {
+    color: #18181b;
+}
+
 .bdp-days {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
@@ -8073,6 +8148,126 @@ body.admin-body.admin-logged-in {
     color: #ffffff !important;
     font-weight: 700 !important;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+}
+
+/* Bento Date Input Trigger (replaces native date/datetime-local pickers) */
+.bento-date-field-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+}
+
+.bento-native-date-hidden {
+    position: absolute !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    overflow: hidden !important;
+    left: 12px;
+    bottom: 0;
+}
+
+.bento-date-field-trigger {
+    width: 100%;
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0.62rem 0.9rem !important;
+    border-radius: 10px !important;
+    border: 1px solid #e4e4ec !important;
+    background: #f8f8fb !important;
+    color: #71717a !important;
+    font-family: var(--font-body) !important;
+    font-size: 0.88rem !important;
+    font-weight: 500 !important;
+    text-transform: none !important;
+    letter-spacing: normal !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px;
+    cursor: pointer;
+    transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+    box-sizing: border-box;
+}
+
+.bento-date-field-trigger.has-value {
+    color: #111111 !important;
+    font-weight: 600 !important;
+    background: #ffffff !important;
+}
+
+.bento-date-field-trigger:hover {
+    border-color: #c4c4d0 !important;
+    background: #ffffff !important;
+}
+
+.bento-date-field-trigger.is-open,
+.bento-date-field-trigger:focus-visible {
+    border-color: #111111 !important;
+    background: #ffffff !important;
+    box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.08);
+    outline: none;
+}
+
+.bento-date-field-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.bento-date-field-icon {
+    color: #71717a;
+    flex-shrink: 0;
+}
+
+.bento-date-field-trigger.has-value .bento-date-field-icon {
+    color: #18181b;
+}
+
+.bento-date-field-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.bento-date-field-chevron {
+    color: #a1a1aa;
+    flex-shrink: 0;
+    transition: transform 0.16s ease;
+}
+
+.bento-date-field-trigger.is-open .bento-date-field-chevron {
+    transform: rotate(180deg);
+    color: #111111;
+}
+
+.bento-date-time-input {
+    width: 112px !important;
+    flex-shrink: 0;
+    min-height: 44px;
+    padding: 0.62rem 0.7rem !important;
+    border-radius: 10px !important;
+    border: 1px solid #e4e4ec !important;
+    background: #ffffff !important;
+    color: #111111 !important;
+    font-family: var(--font-body) !important;
+    font-size: 0.88rem !important;
+    font-weight: 600 !important;
+    box-sizing: border-box;
+}
+
+.bento-date-time-input:focus {
+    border-color: #111111 !important;
+    box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.08);
+    outline: none;
 }
 
 /* ==========================================================================

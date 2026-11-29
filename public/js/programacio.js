@@ -840,23 +840,25 @@ document.addEventListener('DOMContentLoaded', () => {
         // Set of date strings that have events matching current filters
         const eventDatesSet = new Set(eventsForDots.map(e => e.date));
 
-        // Create the header HTML with toggle buttons
+        // Create the header HTML (Bento Design with Mes/Setmana toggle)
         let headerHtml = `
             <div class="calendar-header">
-                <button class="calendar-nav-btn" id="calendar-prev-btn" title="${isEs ? 'Anterior' : 'Anterior'}">
-                    <i data-lucide="chevron-left"></i>
-                </button>
                 <div class="calendar-title-toggle-group">
-                    <h3 class="calendar-month-year" id="calendar-month-year">${monthName} ${year}</h3>
+                    <h3 class="calendar-month-year" id="calendar-month-year">${monthName} <span class="calendar-year-muted">${year}</span></h3>
                     <!-- View toggle visible on mobile -->
                     <div class="calendar-mode-toggle">
                         <button class="mode-toggle-btn ${calendarViewMode === 'month' ? 'active' : ''}" data-mode="month">${isEs ? 'Mes' : 'Mes'}</button>
                         <button class="mode-toggle-btn ${calendarViewMode === 'week' ? 'active' : ''}" data-mode="week">${isEs ? 'Semana' : 'Setmana'}</button>
                     </div>
                 </div>
-                <button class="calendar-nav-btn" id="calendar-next-btn" title="${isEs ? 'Siguiente' : 'Següent'}">
-                    <i data-lucide="chevron-right"></i>
-                </button>
+                <div class="calendar-nav-group">
+                    <button class="calendar-nav-btn" id="calendar-prev-btn" title="${isEs ? 'Anterior' : 'Anterior'}" aria-label="${isEs ? 'Mes anterior' : 'Mes anterior'}">
+                        <i data-lucide="chevron-left"></i>
+                    </button>
+                    <button class="calendar-nav-btn" id="calendar-next-btn" title="${isEs ? 'Siguiente' : 'Següent'}" aria-label="${isEs ? 'Mes siguiente' : 'Mes següent'}">
+                        <i data-lucide="chevron-right"></i>
+                    </button>
+                </div>
             </div>
         `;
 
@@ -867,9 +869,18 @@ document.addEventListener('DOMContentLoaded', () => {
             const weekdaysEs = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'];
             const weekdays = isEs ? weekdaysEs : weekdaysCa;
 
+            let highlightWeekdayIdx = -1;
+            const hlDateStr = selectedDate || todayStr;
+            if (hlDateStr) {
+                const hd = new Date(hlDateStr + 'T12:00:00');
+                if (!isNaN(hd.getTime()) && hd.getFullYear() === year && hd.getMonth() === month) {
+                    highlightWeekdayIdx = (hd.getDay() + 6) % 7;
+                }
+            }
+
             bodyHtml = `
                 <div class="calendar-weekdays">
-                    ${weekdays.map(d => `<div>${d}</div>`).join('')}
+                    ${weekdays.map((d, idx) => `<div class="${idx === highlightWeekdayIdx ? 'is-highlight' : ''}">${d}</div>`).join('')}
                 </div>
                 <div class="calendar-days ${calendarAnimationClass}">
             `;

@@ -1,6 +1,11 @@
 // admin/gestio.js
 
 document.addEventListener('DOMContentLoaded', () => {
+    // Convert native date inputs in admin modals/forms into Bento datepickers
+    if (window.BentoDatePicker) {
+        window.BentoDatePicker.enhanceAll(document);
+    }
+
     // Check initial user state
     setTimeout(async () => {
         await checkAuthState();
@@ -323,54 +328,100 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // 2. Tab Navigation
+    // 2. Tab Navigation (amb historial del navegador: pushState / popstate)
     const tabs = document.querySelectorAll('.admin-tab-btn');
     const panels = document.querySelectorAll('.admin-panel');
+    let currentActiveAdminTab = 'tab-overview';
 
-    tabs.forEach(tab => {
-        tab.addEventListener('click', () => {
-            // Ignore if it's the logout button (which has same class)
-            if (tab.id === 'logout-btn') return;
+    function getValidTabFromHash() {
+        const raw = (window.location.hash || '').replace(/^#/, '').trim();
+        if (!raw) return null;
+        const candidate = raw.startsWith('tab-') ? raw : `tab-${raw}`;
+        if (document.getElementById(candidate) && document.querySelector(`.admin-tab-btn[data-tab="${candidate}"]`)) {
+            return candidate;
+        }
+        return null;
+    }
 
-            tabs.forEach(t => t.classList.remove('active'));
-            panels.forEach(p => p.classList.remove('active'));
+    function activateAdminTab(targetTab, options = {}) {
+        const { pushHistory = true, replaceHistory = false } = options;
+        const tabBtn = document.querySelector(`.admin-tab-btn[data-tab="${targetTab}"]`);
+        const targetPanel = document.getElementById(targetTab);
+        if (!targetPanel) return;
 
-            tab.classList.add('active');
-            const parentGroup = tab.closest('.sb-group');
+        // Tancar qualsevol popover flotant en canviar de pestanya
+        if (window.BentoDatePicker) window.BentoDatePicker.close();
+
+        tabs.forEach(t => t.classList.remove('active'));
+        panels.forEach(p => p.classList.remove('active'));
+
+        if (tabBtn) {
+            tabBtn.classList.add('active');
+            const parentGroup = tabBtn.closest('.sb-group');
             if (parentGroup && !parentGroup.classList.contains('is-open')) {
                 parentGroup.classList.add('is-open');
                 const grpToggle = parentGroup.querySelector('.sb-group-toggle');
                 if (grpToggle) grpToggle.setAttribute('aria-expanded', 'true');
             }
+        }
 
+        targetPanel.classList.add('active');
+
+        const shortHash = '#' + targetTab.replace(/^tab-/, '');
+        if (replaceHistory) {
+            history.replaceState({ adminTab: targetTab }, '', shortHash);
+        } else if (pushHistory && targetTab !== currentActiveAdminTab) {
+            history.pushState({ adminTab: targetTab }, '', shortHash);
+        }
+        currentActiveAdminTab = targetTab;
+
+        if (targetTab === 'tab-overview') {
+            loadOverviewDashboard();
+        } else if (targetTab === 'tab-tasks') {
+            initKanbanWorkspace();
+            renderKanbanWorkspace();
+        } else if (targetTab === 'tab-camisetes') {
+            loadReservationsTab();
+        }
+    }
+
+    tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            // Ignore if it's the logout button (which has same class)
+            if (tab.id === 'logout-btn') return;
             const targetTab = tab.getAttribute('data-tab');
-            const targetPanel = document.getElementById(targetTab);
-            if (targetPanel) targetPanel.classList.add('active');
-
-            if (targetTab === 'tab-overview') {
-                loadOverviewDashboard();
-            } else if (targetTab === 'tab-tasks') {
-                initKanbanWorkspace();
-                renderKanbanWorkspace();
-            } else if (targetTab === 'tab-camisetes') {
-                loadReservationsTab();
+            if (targetTab) {
+                activateAdminTab(targetTab, { pushHistory: true });
             }
         });
+    });
+
+    // Inicialitzar l'estat d'historial amb la pestanya actual (o la del #hash)
+    const initialHashTab = getValidTabFromHash();
+    if (initialHashTab && initialHashTab !== currentActiveAdminTab) {
+        activateAdminTab(initialHashTab, { pushHistory: false, replaceHistory: true });
+    } else {
+        history.replaceState({ adminTab: currentActiveAdminTab }, '', '#' + currentActiveAdminTab.replace(/^tab-/, ''));
+    }
+
+    // Suport per al botó "Arrere" / "Avant" del navegador entre pestanyes de /admin
+    window.addEventListener('popstate', (event) => {
+        const stateTab = event.state && event.state.adminTab;
+        const hashTab = getValidTabFromHash();
+        const targetTab = stateTab || hashTab || 'tab-overview';
+
+        // Tancar modals/drawers oberts si l'usuari navega arrere
+        document.querySelectorAll('.admin-form-modal.active').forEach(m => m.classList.remove('active'));
+        const asanaBackdrop = document.getElementById('asana-drawer-backdrop');
+        if (asanaBackdrop) asanaBackdrop.classList.remove('active');
+
+        activateAdminTab(targetTab, { pushHistory: false });
     });
 
     const profileClickable = document.querySelector('.admin-profile-clickable');
     if (profileClickable) {
         profileClickable.addEventListener('click', () => {
-            const profileSidebarBtn = document.querySelector('.admin-tab-btn[data-tab="tab-profile"]');
-            if (profileSidebarBtn) {
-                profileSidebarBtn.click();
-                return;
-            }
-            tabs.forEach(t => t.classList.remove('active'));
-            panels.forEach(p => p.classList.remove('active'));
-
-            const targetPanel = document.getElementById('tab-profile');
-            if (targetPanel) targetPanel.classList.add('active');
+            activateAdminTab('tab-profile', { pushHistory: true });
         });
     }
 
@@ -769,23 +820,33 @@ document.addEventListener('DOMContentLoaded', () => {
         // Conjunt de dates que tenen actes en el sistema
         const eventDatesSet = new Set(allEvents.map(e => e.date));
 
-        // Estructura de capçalera del calendari
+        // Estructura de capçalera del calendari (Disseny Bento)
         let headerHtml = `
-            <div class="calendar-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-                <button class="calendar-nav-btn" id="admin-calendar-prev-btn" style="background: none; border: 1px solid var(--border-color); border-radius: 50%; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-primary);" title="Anterior">
-                    <i data-lucide="chevron-left" style="width: 14px; height: 14px;"></i>
-                </button>
-                <h3 class="calendar-month-year" style="font-size: 0.95rem; font-family: var(--font-heading); margin: 0; color: var(--text-primary); font-weight: 600;">${monthName} ${currentCalendarYear}</h3>
-                <button class="calendar-nav-btn" id="admin-calendar-next-btn" style="background: none; border: 1px solid var(--border-color); border-radius: 50%; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-primary);" title="Següent">
-                    <i data-lucide="chevron-right" style="width: 14px; height: 14px;"></i>
-                </button>
+            <div class="calendar-header">
+                <h3 class="calendar-month-year">${monthName} <span class="calendar-year-muted">${currentCalendarYear}</span></h3>
+                <div class="calendar-nav-group">
+                    <button type="button" class="calendar-nav-btn" id="admin-calendar-prev-btn" title="Anterior" aria-label="Mes anterior">
+                        <i data-lucide="chevron-left"></i>
+                    </button>
+                    <button type="button" class="calendar-nav-btn" id="admin-calendar-next-btn" title="Següent" aria-label="Mes següent">
+                        <i data-lucide="chevron-right"></i>
+                    </button>
+                </div>
             </div>
         `;
 
         let weekdaysCa = ['Dl', 'Dm', 'Dx', 'Dj', 'Dv', 'Ds', 'Dg'];
+        let highlightWeekdayIdx = -1;
+        const hlDateStr = selectedDate || todayStr;
+        if (hlDateStr) {
+            const hd = new Date(hlDateStr + 'T12:00:00');
+            if (!isNaN(hd.getTime()) && hd.getFullYear() === currentCalendarYear && hd.getMonth() === currentCalendarMonth) {
+                highlightWeekdayIdx = (hd.getDay() + 6) % 7;
+            }
+        }
         let bodyHtml = `
             <div class="calendar-weekdays">
-                ${weekdaysCa.map(d => `<div>${d}</div>`).join('')}
+                ${weekdaysCa.map((d, idx) => `<div class="${idx === highlightWeekdayIdx ? 'is-highlight' : ''}">${d}</div>`).join('')}
             </div>
             <div class="calendar-days ${calendarAnimationClass}">
         `;
@@ -5549,161 +5610,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function closeBentoDatePicker() {
-        const pop = document.getElementById('bento-datepicker');
-        if (pop) pop.classList.remove('open');
-        if (bdpActiveAnchor) {
-            bdpActiveAnchor.classList.remove('is-open');
-            bdpActiveAnchor = null;
+        if (window.BentoDatePicker) {
+            window.BentoDatePicker.close();
         }
     }
 
     function openBentoDatePicker(anchorBtn, selectedDateStr, onSelect) {
-        if (!anchorBtn) return;
-        if (bdpActiveAnchor === anchorBtn) {
-            closeBentoDatePicker();
-            return;
-        }
+        if (!anchorBtn || !window.BentoDatePicker) return;
         closeBentoAssigneeMenu();
-        closeBentoDatePicker();
-
-        let pop = document.getElementById('bento-datepicker');
-        if (!pop) {
-            pop = document.createElement('div');
-            pop.id = 'bento-datepicker';
-            pop.className = 'bento-datepicker';
-            document.body.appendChild(pop);
-        }
-
-        if (!bdpListenersBound) {
-            bdpListenersBound = true;
-            document.addEventListener('mousedown', (ev) => {
-                const p = document.getElementById('bento-datepicker');
-                if (!p || !p.classList.contains('open')) return;
-                if (p.contains(ev.target)) return;
-                if (bdpActiveAnchor && bdpActiveAnchor.contains(ev.target)) return;
-                closeBentoDatePicker();
-            });
-            document.addEventListener('keydown', (ev) => {
-                if (ev.key === 'Escape') closeBentoDatePicker();
-            });
-            window.addEventListener('resize', closeBentoDatePicker);
-            window.addEventListener('scroll', (ev) => {
-                const p = document.getElementById('bento-datepicker');
-                if (p && ev && p.contains(ev.target)) return;
-                closeBentoDatePicker();
-            }, true);
-        }
-
-        const todayStr = getMadridTodayStr();
-        const refDate = selectedDateStr ? new Date(selectedDateStr + 'T12:00:00') : new Date(todayStr + 'T12:00:00');
-        const safeRef = isNaN(refDate.getTime()) ? new Date() : refDate;
-        bdpViewYear = safeRef.getFullYear();
-        bdpViewMonth = safeRef.getMonth();
-
-        const renderGrid = () => {
-            const firstOfMonth = new Date(bdpViewYear, bdpViewMonth, 1);
-            const startOffset = (firstOfMonth.getDay() + 6) % 7; // Monday = 0
-            const daysInMonth = new Date(bdpViewYear, bdpViewMonth + 1, 0).getDate();
-            const daysInPrev = new Date(bdpViewYear, bdpViewMonth, 0).getDate();
-
-            const cells = [];
-            for (let i = startOffset - 1; i >= 0; i--) {
-                const dayNum = daysInPrev - i;
-                const dObj = new Date(bdpViewYear, bdpViewMonth - 1, dayNum);
-                const iso = `${dObj.getFullYear()}-${String(dObj.getMonth() + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
-                cells.push({ dayNum, iso, outside: true });
-            }
-            for (let d = 1; d <= daysInMonth; d++) {
-                const iso = `${bdpViewYear}-${String(bdpViewMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-                cells.push({ dayNum: d, iso, outside: false });
-            }
-            while (cells.length % 7 !== 0) {
-                const nextIdx = cells.length - (startOffset + daysInMonth) + 1;
-                const dObj = new Date(bdpViewYear, bdpViewMonth + 1, nextIdx);
-                const iso = `${dObj.getFullYear()}-${String(dObj.getMonth() + 1).padStart(2, '0')}-${String(dObj.getDate()).padStart(2, '0')}`;
-                cells.push({ dayNum: dObj.getDate(), iso, outside: true });
-            }
-
-            pop.innerHTML = `
-                <div class="bdp-presets">
-                    <button type="button" class="bdp-preset-btn" data-preset="${todayStr}">Hui</button>
-                    <button type="button" class="bdp-preset-btn" data-preset="${addDaysToDateStr(todayStr, 1)}">Demà</button>
-                    <button type="button" class="bdp-preset-btn" data-preset="${addDaysToDateStr(todayStr, 7)}">+7 dies</button>
-                    ${selectedDateStr ? `<button type="button" class="bdp-preset-btn is-clear" data-preset="">Esborrar</button>` : ''}
-                </div>
-                <div class="bdp-header">
-                    <div class="bdp-month-label">${MONTHS_CA[bdpViewMonth]} <span>${bdpViewYear}</span></div>
-                    <div class="bdp-nav">
-                        <button type="button" class="bdp-nav-btn" data-bdp-nav="-1" aria-label="Mes anterior">
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
-                        </button>
-                        <button type="button" class="bdp-nav-btn" data-bdp-nav="1" aria-label="Mes següent">
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-                        </button>
-                    </div>
-                </div>
-                <div class="bdp-weekdays">
-                    ${WEEKDAYS_CA.map(w => `<span class="bdp-weekday">${w}</span>`).join('')}
-                </div>
-                <div class="bdp-days">
-                    ${cells.map(c => {
-                        const isSel = selectedDateStr && c.iso === selectedDateStr;
-                        const isTod = c.iso === todayStr;
-                        return `<button type="button" class="bdp-day ${c.outside ? 'is-outside' : ''} ${isTod ? 'is-today' : ''} ${isSel ? 'is-selected' : ''}" data-bdp-date="${c.iso}">${c.dayNum}</button>`;
-                    }).join('')}
-                </div>
-            `;
-
-            pop.querySelectorAll('[data-bdp-nav]').forEach(navBtn => {
-                navBtn.addEventListener('click', (ev) => {
-                    ev.stopPropagation();
-                    const delta = parseInt(navBtn.getAttribute('data-bdp-nav'), 10);
-                    bdpViewMonth += delta;
-                    if (bdpViewMonth < 0) { bdpViewMonth = 11; bdpViewYear--; }
-                    if (bdpViewMonth > 11) { bdpViewMonth = 0; bdpViewYear++; }
-                    renderGrid();
-                });
-            });
-
-            pop.querySelectorAll('[data-preset]').forEach(pBtn => {
-                pBtn.addEventListener('click', (ev) => {
-                    ev.stopPropagation();
-                    const chosen = pBtn.getAttribute('data-preset') || '';
-                    closeBentoDatePicker();
-                    if (typeof onSelect === 'function') onSelect(chosen);
-                });
-            });
-
-            pop.querySelectorAll('[data-bdp-date]').forEach(dBtn => {
-                dBtn.addEventListener('click', (ev) => {
-                    ev.stopPropagation();
-                    const chosen = dBtn.getAttribute('data-bdp-date') || '';
-                    closeBentoDatePicker();
-                    if (typeof onSelect === 'function') onSelect(chosen);
-                });
-            });
-        };
-
-        renderGrid();
-        bdpActiveAnchor = anchorBtn;
-        anchorBtn.classList.add('is-open');
-
-        pop.style.visibility = 'hidden';
-        pop.classList.add('open');
-
-        const rect = anchorBtn.getBoundingClientRect();
-        const popW = 286;
-        const popH = pop.offsetHeight || 300;
-        let left = rect.left;
-        if (left + popW > window.innerWidth - 12) left = window.innerWidth - popW - 12;
-        if (left < 12) left = 12;
-        let top = rect.bottom + 6;
-        if (top + popH > window.innerHeight - 12 && rect.top - popH - 6 >= 12) {
-            top = rect.top - popH - 6;
-        }
-        pop.style.left = `${Math.round(left)}px`;
-        pop.style.top = `${Math.round(top)}px`;
-        pop.style.visibility = '';
+        window.BentoDatePicker.open(anchorBtn, selectedDateStr, onSelect, { allowClear: true, lang: 'ca' });
     }
 
     // -------------------------------------------------------------------------

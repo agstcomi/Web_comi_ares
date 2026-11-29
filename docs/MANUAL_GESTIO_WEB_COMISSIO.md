@@ -12,7 +12,7 @@ La web és totalment **bilingüe**: tots els continguts es mostren en **valenci�
 | :--- | :--- | :--- |
 | **Portada (Inici)** | `/` | Vídeo/capçalera, missatge de benvinguda, compte enrere de festes, pròxims actes destacats, últimes notícies, l'oratge a Ares i preguntes freqüents (FAQs). |
 | **Notícies** | `/noticies/` | Comunicats, anuncis i cròniques amb enllaç propi llest per compartir per WhatsApp o xarxes socials amb foto de previsualització. |
-| **Programació** | `/programacio` | Calendari mensual i setmanal interactiu, cercador d'actes, filtres per categories i botó per guardar tota la programació al calendari del mòbil (`.ics`). |
+| **Programació** | `/programacio` | Calendari mensual i setmanal interactiu (amb disseny unificat d'estil Bento), cercador d'actes, filtres per categories i botó per guardar tota la programació al calendari del mòbil (`.ics`). |
 | **Tenda** | `/tenda/` | Catàleg de marxandatge (samarretes, tote bags, rinyoneres...) i tiquets de menjars/jornades (ex. *Abrasa'm*), amb carret i confirmació per correu electrònic. |
 | **Galeria** | `/galeria` | Fotografies classificades per anys o esdeveniments amb visor a pantalla completa. |
 | **El Temps** | `/temps` | Predicció meteorològica oficial d'AEMET per a Ares del Maestrat (temperatura per trams horaris, pluja, vent i neu). |
@@ -29,6 +29,7 @@ Per entrar al panell privat, accediu a **`https://comiares.es/admin/`** i introd
 ### Com moure's pel menú lateral
 * **En ordinador**: teniu sempre visible a l'esquerra el menú amb totes les seccions i un **cercador ràpid** a dalt (podeu prémer `Ctrl + K` o `⌘ + K` per buscar qualsevol apartat a l'instant).
 * **En mòbil**: premeu la icona de les tres ratlles (`☰`) a dalt a l'esquerra per desplegar el menú lliscant.
+* **Botó «Arrere» del navegador**: cada pestanya del panell queda registrada a l'historial (`#tasks`, `#camisetes`, `#events`, etc.), de manera que en prémer **Arrere** (o fer el gest al mòbil) tornareu a la pestanya anterior del panell en lloc d'eixir de la web.
 * **El teu perfil**: a la cantonada superior dreta veureu la vostra foto i nom. Si hi feu clic (o aneu a *Web i Sistema → Perfil d'usuari*), podeu canviar el vostre **nom visible** i pujar una **foto d'avatar**. Al costat teniu la icona per tancar sessió.
 
 ---
@@ -77,7 +78,8 @@ Des d'ací es publiquen totes les novetats i comunicats oficials. En prémer **�
 3. **Imatges**:
    * Pugeu una **foto de portada** (recomanat format horitzontal `16:9`, p. ex. `1200x675 px`) i escriviu una breu descripció SEO (*Alt Text*).
    * Opcionalment, podeu pujar **imatges addicionals** que es mostraran com a galeria al final de la notícia.
-4. **Estat de publicació**:
+4. **Estat de publicació i dates**:
+   * Per triar la **Data i hora de publicació / programació** o la **Data d'edició**, feu clic al selector de calendari visual (amb dreceres ràpides *Hui*, *Demà*, *+7 dies* i selecció d'hora).
    * **Publicat**: ix immediatament a la web.
    * **⏰ Programat**: si trieu una data i hora futures al camp *Data i hora de publicació*, la notícia es mantindrà oculta i es publicarà sola quan arribe el moment.
    * **Esborrany**: queda guardada en privat dins l'admin sense mostrar-se al públic per acabar-la més tard.
@@ -90,8 +92,8 @@ Des d'ací es publiquen totes les novetats i comunicats oficials. En prémer **�
 ### 3.4. Programació (Programa d'actes)
 Permet gestionar tots els actes de festes patronals, jornades, Sant Antoni, etc.
 
-* **Afegir o editar un acte**: premeu **«Afegir Acte»**, ompliu el nom en valencià, data, hora d'inici, localització, categories, foto opcional, resum curt (el que es veu al llistat) i informació ampliada (el que es veu en obrir el detall de l'acte). Premeu **«Traduir al Castellà»** a dalt del formulari per omplir automàticament els camps en castellà.
-* **Calendari de filtres**: feu clic en qualsevol dia marcat amb puntet al calendari de l'esquerra per veure només els actes d'aquell dia; premeu *«Tots els actes»* per tornar a veure el llistat sencer.
+* **Afegir o editar un acte**: premeu **«Afegir Acte»**, ompliu el nom en valencià, data (mitjançant el calendari visual Bento amb dreceres ràpides), hora d'inici, localització, categories, foto opcional, resum curt (el que es veu al llistat) i informació ampliada (el que es veu en obrir el detall de l'acte). Premeu **«Traduir al Castellà»** a dalt del formulari per omplir automàticament els camps en castellà.
+* **Calendari de filtres**: feu clic en qualsevol dia marcat amb puntet al calendari Bento de l'esquerra per veure només els actes d'aquell dia; premeu *«Tots els actes»* per tornar a veure el llistat sencer.
 * **Colors i etiquetes de categoria**: a la part inferior de la pàgina podeu prémer **«Crear Etiqueta»** per afegir noves categories o triar el color de fons i de text de cada etiqueta, i prémer **«Guardar Colors»**.
 
 ---
@@ -142,7 +144,7 @@ Gestiona el bloc de preguntes desplegables de la pàgina principal (per exemple:
 Dins del grup desplegable **Web i Sistema** del menú esquerre trobareu quatre eines de configuració general:
 
 * **Portada (Home)**: permet decidir l'ordre dels blocs de la pàgina d'inici amb les fletxes (`↑` / `↓`), ocultar o mostrar qualsevol secció amb la icona de l'ull (`👁️`) —per exemple, amagar el bloc de pròxims actes quan no hi ha res programat— i editar el text de benvinguda. En acabar, premeu **«Guardar Canvis de la Home»**.
-* **Compte enrere**: permet activar o desactivar el rellotge de compte enrere de la portada i definir el títol, la descripció i la data/hora exacta d'inici de les pròximes festes o esdeveniment especial.
+* **Compte enrere**: permet activar o desactivar el rellotge de compte enrere de la portada i definir el títol, la descripció i la data/hora exacta d'inici (amb el selector de calendari visual Bento) de les pròximes festes o esdeveniment especial.
 * **Còpies de seguretat**: amb el botó **«Exportar a JSON»** podeu descarregar a l'ordinador una còpia completa de totes les notícies, actes i galeria de la web.
 * **Perfil d'usuari**: per actualitzar el vostre nom de soci i la foto de perfil que es veu al panell i a les tasques Kanban.
 
