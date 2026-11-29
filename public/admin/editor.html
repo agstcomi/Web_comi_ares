@@ -1,8 +1,10 @@
 <!DOCTYPE html>
-<html lang="ca">
+<html lang="ca" class="admin-html">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <script>try{var s=localStorage.getItem('admin-color-scheme');if(s==='light'||s==='dark')document.querySelector('meta[name="color-scheme"]').content=s;}catch(e){}</script>
     <title>Editor de Notícies | Comissió de Festes d'Ares del Maestrat</title>
     <meta name="robots" content="noindex, nofollow">
 
@@ -14,9 +16,10 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com https://cdn.jsdelivr.net 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self'; frame-ancestors 'self'; form-action 'self';">
 
     <!-- Stylesheets -->
-    <link rel="stylesheet" href="../css/styles.css?v=1.40">
+    <link rel="stylesheet" href="../css/styles.css?v=1.42">
     
-    <!-- Shared Bento Datepicker -->
+    <!-- Admin Theme & Shared Bento Datepicker -->
+    <script src="/js/admin-theme.js?v=1.0" defer></script>
     <script src="/js/bento-datepicker.js?v=1.0" defer></script>
     
     <!-- Lucide Icons CDN (F10: versio anclada) -->
@@ -62,9 +65,21 @@
             <a href="index.html" class="logo">
                 <img src="../img/logo.svg" alt="Logo Comissió Ares" style="height: 40px; width: auto;">
             </a>
-            <span style="font-family: var(--font-heading); font-weight: 700; text-transform: uppercase; font-size: 0.8rem; letter-spacing: 0.05em; border-bottom: 2px solid var(--text-primary); padding-bottom: 0.25rem;">
-                Editor de Notícies
-            </span>
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <span style="font-family: var(--font-heading); font-weight: 700; text-transform: uppercase; font-size: 0.8rem; letter-spacing: 0.05em; border-bottom: 2px solid var(--text-primary); padding-bottom: 0.25rem;">
+                    Editor de Notícies
+                </span>
+                <button type="button" class="admin-theme-toggle-btn" data-admin-theme-toggle title="Canviar tema clar / fosc">
+                    <span class="theme-opt-dark">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+                        <span class="sr-only">Canviar a mode fosc</span>
+                    </span>
+                    <span class="theme-opt-light">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>
+                        <span class="sr-only">Canviar a mode clar</span>
+                    </span>
+                </button>
+            </div>
         </div>
     </header>
 

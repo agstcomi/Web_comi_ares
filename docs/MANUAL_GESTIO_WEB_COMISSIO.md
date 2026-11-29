@@ -30,7 +30,7 @@ Per entrar al panell privat, accediu a **`https://comiares.es/admin/`** i introd
 * **En ordinador**: teniu sempre visible a l'esquerra el menú amb totes les seccions i un **cercador ràpid** a dalt (podeu prémer `Ctrl + K` o `⌘ + K` per buscar qualsevol apartat a l'instant).
 * **En mòbil**: premeu la icona de les tres ratlles (`☰`) a dalt a l'esquerra per desplegar el menú lliscant.
 * **Botó «Arrere» del navegador**: cada pestanya del panell queda registrada a l'historial (`#tasks`, `#camisetes`, `#events`, etc.), de manera que en prémer **Arrere** (o fer el gest al mòbil) tornareu a la pestanya anterior del panell en lloc d'eixir de la web.
-* **El teu perfil**: a la cantonada superior dreta veureu la vostra foto i nom. Si hi feu clic (o aneu a *Web i Sistema → Perfil d'usuari*), podeu canviar el vostre **nom visible** i pujar una **foto d'avatar**. Al costat teniu la icona per tancar sessió.
+* **El teu perfil i Mode Fosc**: a la cantonada superior dreta veureu la vostra foto i nom. Si hi feu clic (o aneu a *Web i Sistema → Perfil d'usuari*), podeu canviar el vostre **nom visible** i pujar una **foto d'avatar**. Al costat teniu el botó de **Mode Fosc / Clar** (lluna/sol, que per defecte segueix la preferència del vostre dispositiu i es guarda automàticament) i la icona per tancar sessió.
 
 ---
 

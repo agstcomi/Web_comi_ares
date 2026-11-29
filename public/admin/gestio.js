@@ -7815,7 +7815,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="kb-list-group-head">
                     <div style="display:inline-flex;align-items:center;gap:0.55rem;">
                         <span class="kb-col-accent ${g.accentCls || 'is-todo'}"></span>
-                        <strong style="font-size:0.88rem;color:#18181b;">${window.db.escapeHTML(g.title)}</strong>
+                        <strong class="kb-list-group-title" style="font-size:0.88rem;color:var(--adm-text, #18181b);">${window.db.escapeHTML(g.title)}</strong>
                         <span class="kb-col-count">${g.items.length}</span>
                     </div>
                 </div>
@@ -7832,17 +7832,17 @@ document.addEventListener('DOMContentLoaded', () => {
                                     ${checkSvg}
                                 </button>
                                 <div style="min-width:0;">
-                                    <div style="font-weight:700;font-size:0.86rem;color:${st === 'done' ? '#a1a1aa' : '#18181b'};${st === 'done' ? 'text-decoration:line-through;' : ''}white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                                    <div class="kb-list-row-title" style="font-weight:700;font-size:0.86rem;color:${st === 'done' ? 'var(--adm-text-muted, #a1a1aa)' : 'var(--adm-text, #18181b)'};${st === 'done' ? 'text-decoration:line-through;' : ''}white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
                                         ${window.db.escapeHTML(todo.title)}
                                     </div>
                                     <div style="display:flex;gap:0.35rem;margin-top:3px;flex-wrap:wrap;">
                                         ${tags.map(tg => `<span class="kb-tag ${getKanbanTagClass(tg)}" style="font-size:0.63rem;padding:1px 6px;">${window.db.escapeHTML(tg)}</span>`).join('')}
                                     </div>
                                 </div>
-                                <div class="kb-list-col-hide-md" style="font-size:0.76rem;color:#71717a;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                                <div class="kb-list-col-hide-md" style="font-size:0.76rem;color:var(--adm-text-muted, #71717a);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
                                     ${window.db.escapeHTML(todo.project || 'General')}
                                 </div>
-                                <div class="kb-list-col-hide-md" style="display:inline-flex;align-items:center;gap:0.4rem;font-size:0.76rem;font-weight:600;color:#3f3f46;">
+                                <div class="kb-list-col-hide-md" style="display:inline-flex;align-items:center;gap:0.4rem;font-size:0.76rem;font-weight:600;color:var(--adm-text-secondary, #3f3f46);">
                                     ${buildUserAvatarChipHtml(assigneeMeta.user, 20)}
                                     <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${window.db.escapeHTML(assigneeMeta.isShared ? 'Tots' : assigneeMeta.label)}</span>
                                 </div>

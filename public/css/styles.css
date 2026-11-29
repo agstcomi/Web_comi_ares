@@ -9287,3 +9287,1013 @@ body.admin-body.admin-logged-in {
     overflow: hidden;
     text-overflow: ellipsis;
 }
+
+
+/* ==========================================================================
+   Admin Panel Dark Mode (color-scheme + light-dark() + <meta> override)
+   Scoped exclusively to html.admin-html (/admin/ and /admin/editor.html)
+   ========================================================================== */
+html.admin-html {
+    color-scheme: light dark;
+
+    /* Semantic Admin Surface & Ink Tokens (Light defaults) */
+    --adm-shell-bg: #f3f3f7;
+    --adm-surface: #ffffff;
+    --adm-surface-alt: #f8f8fb;
+    --adm-surface-tile: #f4f4f7;
+    --adm-surface-tile-muted: #fafafd;
+    --adm-surface-hover: #e9e9f0;
+    --adm-sb-active-bg: #ffffff;
+    --adm-border: #e4e4ec;
+    --adm-border-subtle: #ececf2;
+    --adm-border-strong: #c4c4d0;
+    --adm-text: #111111;
+    --adm-text-heading: #18181b;
+    --adm-text-secondary: #52525b;
+    --adm-text-muted: #71717a;
+    --adm-text-faint: #a1a1aa;
+    --adm-inv-bg: #111111;
+    --adm-inv-text: #ffffff;
+    --adm-shadow-sm: rgba(0, 0, 0, 0.04);
+    --adm-shadow-md: rgba(0, 0, 0, 0.14);
+    --adm-scrollbar-track: #f1f1f5;
+    --adm-scrollbar-thumb: #c4c4ce;
+}
+
+/* Reflect explicit <meta name="color-scheme"> override back to CSS */
+html.admin-html:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+}
+
+html.admin-html:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+}
+
+/* Fallback for browsers without light-dark() */
+@media (prefers-color-scheme: dark) {
+    html.admin-html:not(:has(> head > meta[name="color-scheme"][content="light"])) {
+        --bg-primary: #141418;
+        --bg-secondary: #1b1b21;
+        --bg-tertiary: #23232b;
+        --text-primary: #f4f4f6;
+        --text-secondary: #a1a1aa;
+        --text-muted: #71717a;
+        --border-color: #2c2c35;
+        --border-dark: #42424f;
+        --accent: #f4f4f6;
+        --accent-hover: #111115;
+
+        --adm-shell-bg: #0c0c0f;
+        --adm-surface: #141418;
+        --adm-surface-alt: #1b1b21;
+        --adm-surface-tile: #22222a;
+        --adm-surface-tile-muted: #18181e;
+        --adm-surface-hover: #2c2c36;
+        --adm-sb-active-bg: #23232c;
+        --adm-border: #2c2c35;
+        --adm-border-subtle: #24242d;
+        --adm-border-strong: #42424f;
+        --adm-text: #f4f4f6;
+        --adm-text-heading: #fafafa;
+        --adm-text-secondary: #a1a1aa;
+        --adm-text-muted: #8a8a96;
+        --adm-text-faint: #6b6b78;
+        --adm-inv-bg: #f4f4f6;
+        --adm-inv-text: #0c0c0f;
+        --adm-shadow-sm: rgba(0, 0, 0, 0.32);
+        --adm-shadow-md: rgba(0, 0, 0, 0.55);
+        --adm-scrollbar-track: #141418;
+        --adm-scrollbar-thumb: #3a3a46;
+    }
+}
+
+/* Modern light-dark() tokens that automatically track color-scheme */
+@supports (color: light-dark(white, black)) {
+    html.admin-html {
+        --bg-primary: light-dark(#ffffff, #141418);
+        --bg-secondary: light-dark(#fafafa, #1b1b21);
+        --bg-tertiary: light-dark(#f4f4f5, #23232b);
+        --text-primary: light-dark(#000000, #f4f4f6);
+        --text-secondary: light-dark(#52525b, #a1a1aa);
+        --text-muted: light-dark(#71717a, #8a8a96);
+        --border-color: light-dark(#e4e4e7, #2c2c35);
+        --border-dark: light-dark(#27272a, #42424f);
+        --accent: light-dark(#000000, #f4f4f6);
+        --accent-hover: light-dark(#ffffff, #111115);
+
+        --adm-shell-bg: light-dark(#f3f3f7, #0c0c0f);
+        --adm-surface: light-dark(#ffffff, #141418);
+        --adm-surface-alt: light-dark(#f8f8fb, #1b1b21);
+        --adm-surface-tile: light-dark(#f4f4f7, #22222a);
+        --adm-surface-tile-muted: light-dark(#fafafd, #18181e);
+        --adm-surface-hover: light-dark(#e9e9f0, #2c2c36);
+        --adm-sb-active-bg: light-dark(#ffffff, #23232c);
+        --adm-border: light-dark(#e4e4ec, #2c2c35);
+        --adm-border-subtle: light-dark(#ececf2, #24242d);
+        --adm-border-strong: light-dark(#c4c4d0, #42424f);
+        --adm-text: light-dark(#111111, #f4f4f6);
+        --adm-text-heading: light-dark(#18181b, #fafafa);
+        --adm-text-secondary: light-dark(#52525b, #a1a1aa);
+        --adm-text-muted: light-dark(#71717a, #8a8a96);
+        --adm-text-faint: light-dark(#a1a1aa, #6b6b78);
+        --adm-inv-bg: light-dark(#111111, #f4f4f6);
+        --adm-inv-text: light-dark(#ffffff, #0c0c0f);
+        --adm-shadow-sm: light-dark(rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0.32));
+        --adm-shadow-md: light-dark(rgba(0, 0, 0, 0.14), rgba(0, 0, 0, 0.55));
+        --adm-scrollbar-track: light-dark(#f1f1f5, #141418);
+        --adm-scrollbar-thumb: light-dark(#c4c4ce, #3a3a46);
+        scrollbar-color: var(--adm-scrollbar-thumb) var(--adm-scrollbar-track);
+    }
+}
+
+/* Visually hidden helper for accessible toggle labels */
+.admin-html .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* Profile bar divider & Theme Toggle Button */
+.admin-profile-divider {
+    width: 1px;
+    height: 22px;
+    background: var(--adm-border);
+    flex-shrink: 0;
+}
+
+.admin-theme-toggle-btn {
+    width: 32px;
+    height: 32px;
+    padding: 0 !important;
+    border-radius: 9px !important;
+    border: 1px solid transparent !important;
+    background: transparent !important;
+    color: var(--adm-text-secondary) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+    flex-shrink: 0;
+}
+
+.admin-theme-toggle-btn:hover {
+    background: var(--adm-surface-tile) !important;
+    border-color: var(--adm-border) !important;
+    color: var(--adm-text) !important;
+}
+
+.admin-theme-toggle-btn .theme-opt-light {
+    display: none;
+}
+
+.admin-theme-toggle-btn .theme-opt-dark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Non-color branching for toggle icon & dark-mode logo/shadows */
+html.admin-html:has(> head > meta[name="color-scheme"][content="dark"]) .admin-theme-toggle-btn .theme-opt-dark {
+    display: none;
+}
+html.admin-html:has(> head > meta[name="color-scheme"][content="dark"]) .admin-theme-toggle-btn .theme-opt-light {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+@media (prefers-color-scheme: dark) {
+    html.admin-html:not(:has(> head > meta[name="color-scheme"][content="light"])) .admin-theme-toggle-btn .theme-opt-dark {
+        display: none;
+    }
+    html.admin-html:not(:has(> head > meta[name="color-scheme"][content="light"])) .admin-theme-toggle-btn .theme-opt-light {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+}
+
+/* Invert black SVG brand logos when admin is in dark mode */
+html.admin-html:has(> head > meta[name="color-scheme"][content="dark"]) .main-header .logo img,
+html.admin-html:has(> head > meta[name="color-scheme"][content="dark"]) .sb-brand-logo-box img {
+    filter: invert(1) brightness(1.1);
+}
+
+@media (prefers-color-scheme: dark) {
+    html.admin-html:not(:has(> head > meta[name="color-scheme"][content="light"])) .main-header .logo img,
+    html.admin-html:not(:has(> head > meta[name="color-scheme"][content="light"])) .sb-brand-logo-box img {
+        filter: invert(1) brightness(1.1);
+    }
+}
+
+/* Apply semantic light-dark tokens across all Admin surfaces */
+html.admin-html body.admin-body {
+    background-color: var(--adm-shell-bg);
+    color: var(--adm-text);
+}
+
+html.admin-html h1,
+html.admin-html h2,
+html.admin-html h3,
+html.admin-html h4,
+html.admin-html h5,
+html.admin-html h6 {
+    color: var(--adm-text-heading);
+}
+
+html.admin-html .main-header {
+    background-color: var(--adm-surface);
+    border-color: var(--adm-border);
+}
+
+html.admin-html .admin-login-wrapper,
+html.admin-html .admin-workspace-sheet,
+html.admin-html .admin-panel,
+html.admin-html .admin-modal-content,
+html.admin-html .editor-container {
+    background-color: var(--adm-surface);
+    border-color: var(--adm-border);
+    color: var(--adm-text);
+}
+
+/* Sidebar */
+html.admin-html .admin-sidebar {
+    background-color: var(--adm-shell-bg);
+    border-color: var(--adm-border);
+}
+
+html.admin-html .sb-brand-logo-box {
+    background: var(--adm-surface);
+    border-color: var(--adm-border);
+}
+
+html.admin-html .sb-brand-text,
+html.admin-html .sb-item-label {
+    color: var(--adm-text);
+}
+
+html.admin-html .sb-search-box {
+    background: var(--adm-surface);
+    border-color: var(--adm-border);
+}
+
+html.admin-html .sb-search-box input {
+    color: var(--adm-text);
+    background: transparent;
+}
+
+html.admin-html .sb-search-kbd {
+    background: var(--adm-surface-tile);
+    border-color: var(--adm-border);
+    color: var(--adm-text-muted);
+}
+
+html.admin-html .admin-tab-btn,
+html.admin-html .sb-action-link,
+html.admin-html .sb-group-toggle {
+    color: var(--adm-text-secondary);
+}
+
+html.admin-html .admin-tab-btn:hover,
+html.admin-html .sb-action-link:hover,
+html.admin-html .sb-group-toggle:hover {
+    background: var(--adm-surface-tile);
+    color: var(--adm-text);
+}
+
+html.admin-html .admin-sidebar .admin-tab-btn.active {
+    background: var(--adm-sb-active-bg) !important;
+    color: var(--adm-text) !important;
+    border-color: var(--adm-border) !important;
+}
+
+html.admin-html .admin-sidebar .admin-tab-btn.active .sb-item-label,
+html.admin-html .admin-sidebar .admin-tab-btn.active svg {
+    color: var(--adm-text) !important;
+}
+
+html.admin-html .admin-sidebar .admin-sidebar-badge {
+    background: var(--adm-surface-tile);
+    color: var(--adm-text-secondary);
+}
+
+html.admin-html .admin-sidebar .admin-tab-btn.active .admin-sidebar-badge {
+    background: var(--adm-inv-bg);
+    color: var(--adm-inv-text);
+}
+
+html.admin-html .sb-divider {
+    background: var(--adm-border);
+}
+
+/* Top Profile Card */
+html.admin-html .admin-profile-card {
+    background: var(--adm-surface-alt);
+    border-color: var(--adm-border);
+}
+
+html.admin-html .admin-profile-name {
+    color: var(--adm-text);
+}
+
+html.admin-html .admin-profile-role {
+    color: var(--adm-text-muted);
+}
+
+html.admin-html #logout-btn {
+    color: var(--adm-text-secondary);
+}
+
+html.admin-html #logout-btn:hover {
+    color: #ef4444;
+    background: var(--adm-surface-tile);
+}
+
+/* Bento Overview Dashboard */
+html.admin-html .ov-pill-tabs {
+    background: var(--adm-surface-tile);
+    border-color: var(--adm-border);
+}
+
+html.admin-html .ov-pill-tab {
+    color: var(--adm-text-secondary);
+}
+
+html.admin-html .ov-pill-tab.active {
+    background: var(--adm-inv-bg);
+    color: var(--adm-inv-text);
+}
+
+html.admin-html .ov-icon-pill {
+    background: var(--adm-surface-alt);
+    border-color: var(--adm-border);
+    color: var(--adm-text);
+}
+
+html.admin-html .ov-icon-pill:hover {
+    background: var(--adm-surface-hover);
+    border-color: var(--adm-border-strong);
+}
+
+html.admin-html .ov-btn-black {
+    background: var(--adm-inv-bg);
+    color: var(--adm-inv-text);
+    border-color: var(--adm-inv-bg);
+}
+
+html.admin-html .ov-top-frame,
+html.admin-html .ov-card,
+html.admin-html .ov-stat-card,
+html.admin-html .ov-todo-item,
+html.admin-html .ov-event-item,
+html.admin-html .ov-todo-composer,
+html.admin-html .ov-analytics-card {
+    background: var(--adm-surface-alt);
+    border-color: var(--adm-border);
+    color: var(--adm-text);
+}
+
+html.admin-html .ov-event-datebox {
+    background: var(--adm-surface-tile);
+    border-color: var(--adm-border);
+    color: var(--adm-text);
+}
+
+html.admin-html .ov-composer-field,
+html.admin-html .ov-assignee-trigger {
+    background: var(--adm-surface);
+    border-color: var(--adm-border);
+    color: var(--adm-text);
+}
+
+html.admin-html .ov-assignee-menu {
+    background: var(--adm-surface);
+    border-color: var(--adm-border);
+    box-shadow: 0 18px 46px var(--adm-shadow-md);
+}
+
+html.admin-html .ov-assignee-opt {
+    color: var(--adm-text);
+}
+
+html.admin-html .ov-assignee-opt:hover {
+    background: var(--adm-surface-tile);
+}
+
+/* Overview Calendar & Embedded Admin Calendar */
+html.admin-html .ov-cal-nav-btn,
+html.admin-html .calendar-nav-btn {
+    background: var(--adm-surface);
+    border-color: var(--adm-border);
+    color: var(--adm-text-secondary);
+}
+
+html.admin-html .ov-cal-nav-btn:hover,
+html.admin-html .calendar-nav-btn:hover {
+    background: var(--adm-surface-hover);
+    color: var(--adm-text);
+}
+
+html.admin-html .ov-cal-weekday.is-highlight,
+html.admin-html .calendar-weekdays > div.is-highlight,
+html.admin-html .bdp-weekday.is-highlight {
+    color: var(--adm-text);
+}
+
+html.admin-html .ov-cal-day,
+html.admin-html .calendar-day {
+    background: var(--adm-surface-tile);
+    color: var(--adm-text);
+}
+
+html.admin-html .ov-cal-day:hover,
+html.admin-html .calendar-day:hover:not(.selected) {
+    background: var(--adm-surface-hover);
+    color: var(--adm-text);
+}
+
+html.admin-html .ov-cal-day.is-outside,
+html.admin-html .calendar-day.other-month {
+    background: var(--adm-surface-tile-muted);
+    color: var(--adm-text-faint);
+}
+
+html.admin-html .ov-cal-day.is-today:not(.is-selected),
+html.admin-html .calendar-day.today:not(.selected) {
+    background: var(--adm-surface);
+    border-color: var(--adm-text);
+    color: var(--adm-text);
+}
+
+html.admin-html .ov-cal-day.is-selected,
+html.admin-html .calendar-day.selected {
+    background: var(--adm-inv-bg) !important;
+    border-color: var(--adm-inv-bg) !important;
+    color: var(--adm-inv-text) !important;
+}
+
+html.admin-html .ov-cal-dot,
+html.admin-html .calendar-day.has-event::after {
+    background: var(--adm-text);
+}
+
+html.admin-html .ov-cal-day.is-selected .ov-cal-dot,
+html.admin-html .calendar-day.selected.has-event::after {
+    background: var(--adm-inv-text);
+}
+
+html.admin-html .admin-events-sidebar .calendar-widget-card {
+    background: var(--adm-surface-alt);
+    border-color: var(--adm-border);
+}
+
+html.admin-html .calendar-month-year {
+    color: var(--adm-text);
+}
+
+/* Bento Floating Datepicker & Trigger Inputs */
+html.admin-html .bento-datepicker {
+    background: var(--adm-surface);
+    border-color: var(--adm-border);
+    box-shadow: 0 18px 46px var(--adm-shadow-md);
+}
+
+html.admin-html .bdp-presets {
+    border-bottom-color: var(--adm-border-subtle);
+}
+
+html.admin-html .bdp-preset-btn {
+    background: var(--adm-surface-tile) !important;
+    border-color: var(--adm-border) !important;
+    color: var(--adm-text-secondary) !important;
+}
+
+html.admin-html .bdp-preset-btn:hover {
+    background: var(--adm-inv-bg) !important;
+    border-color: var(--adm-inv-bg) !important;
+    color: var(--adm-inv-text) !important;
+}
+
+html.admin-html .bdp-month-label {
+    color: var(--adm-text);
+}
+
+html.admin-html .bdp-nav-btn {
+    background: var(--adm-surface-alt) !important;
+    border-color: var(--adm-border) !important;
+    color: var(--adm-text-secondary) !important;
+}
+
+html.admin-html .bdp-nav-btn:hover {
+    background: var(--adm-surface-hover) !important;
+    color: var(--adm-text) !important;
+}
+
+html.admin-html .bdp-day {
+    background: var(--adm-surface-tile) !important;
+    color: var(--adm-text) !important;
+}
+
+html.admin-html .bdp-day:hover {
+    background: var(--adm-surface-hover) !important;
+    color: var(--adm-text) !important;
+}
+
+html.admin-html .bdp-day.is-outside {
+    background: var(--adm-surface-tile-muted) !important;
+    color: var(--adm-text-faint) !important;
+}
+
+html.admin-html .bdp-day.is-today:not(.is-selected) {
+    background: var(--adm-surface) !important;
+    border-color: var(--adm-text) !important;
+    color: var(--adm-text) !important;
+}
+
+html.admin-html .bdp-day.is-selected {
+    background: var(--adm-inv-bg) !important;
+    border-color: var(--adm-inv-bg) !important;
+    color: var(--adm-inv-text) !important;
+}
+
+html.admin-html .bento-date-field-trigger,
+html.admin-html .bento-date-time-input {
+    background: var(--adm-surface-alt) !important;
+    border-color: var(--adm-border) !important;
+    color: var(--adm-text-secondary) !important;
+}
+
+html.admin-html .bento-date-field-trigger.has-value,
+html.admin-html .bento-date-time-input {
+    background: var(--adm-surface) !important;
+    color: var(--adm-text) !important;
+}
+
+html.admin-html .bento-date-field-trigger.has-value .bento-date-field-icon {
+    color: var(--adm-text);
+}
+
+/* Kanban Tasks Workspace & Asana Modal */
+html.admin-html .tk-column,
+html.admin-html .tk-list-table,
+html.admin-html .tk-timeline-group {
+    background: var(--adm-surface-alt);
+    border-color: var(--adm-border);
+}
+
+html.admin-html .tk-card,
+html.admin-html .tk-view-tabs,
+html.admin-html .tk-search-box,
+html.admin-html .tk-filter-pill {
+    background: var(--adm-surface);
+    border-color: var(--adm-border);
+    color: var(--adm-text);
+}
+
+html.admin-html .tk-card-title,
+html.admin-html .tk-col-title {
+    color: var(--adm-text);
+}
+
+html.admin-html .tk-view-tab {
+    color: var(--adm-text-secondary);
+}
+
+html.admin-html .tk-view-tab.active {
+    background: var(--adm-inv-bg);
+    color: var(--adm-inv-text);
+}
+
+html.admin-html .tk-add-card-btn {
+    color: var(--adm-text-secondary);
+    border-color: var(--adm-border);
+}
+
+html.admin-html .tk-add-card-btn:hover {
+    background: var(--adm-surface-hover);
+    color: var(--adm-text);
+}
+
+html.admin-html .asana-task-drawer {
+    background: var(--adm-surface);
+    border-color: var(--adm-border);
+    box-shadow: 0 24px 64px var(--adm-shadow-md);
+}
+
+html.admin-html .asana-drawer-topbar,
+html.admin-html .asana-drawer-footer,
+html.admin-html .asana-subtask-bar {
+    background: var(--adm-surface-alt);
+    border-color: var(--adm-border);
+}
+
+html.admin-html .asana-title-input,
+html.admin-html .asana-desc-textarea,
+html.admin-html .asana-comment-input {
+    color: var(--adm-text);
+    background: transparent;
+}
+
+html.admin-html .asana-prop-btn,
+html.admin-html .asana-subtask-row,
+html.admin-html .asana-comment-item,
+html.admin-html .asana-attachment-card,
+html.admin-html .kb-pending-chip {
+    background: var(--adm-surface-alt);
+    border-color: var(--adm-border);
+    color: var(--adm-text);
+}
+
+/* Tables, Inputs & Buttons in Admin */
+html.admin-html .admin-table th,
+html.admin-html .admin-events-table th,
+html.admin-html .admin-products-table th {
+    background: var(--adm-surface-alt);
+    color: var(--adm-text-secondary);
+    border-color: var(--adm-border);
+}
+
+html.admin-html .admin-table td,
+html.admin-html .admin-events-table td,
+html.admin-html .admin-products-table td {
+    border-color: var(--adm-border-subtle);
+    color: var(--adm-text);
+}
+
+html.admin-html .admin-table tr:hover td,
+html.admin-html .admin-events-table tr:hover td,
+html.admin-html .admin-products-table tr:hover td {
+    background: var(--adm-surface-alt);
+}
+
+html.admin-html input[type="text"],
+html.admin-html input[type="email"],
+html.admin-html input[type="password"],
+html.admin-html input[type="number"],
+html.admin-html input[type="url"],
+html.admin-html input[type="time"],
+html.admin-html select,
+html.admin-html textarea {
+    background-color: var(--adm-surface-alt);
+    border-color: var(--adm-border);
+    color: var(--adm-text);
+}
+
+html.admin-html .btn-secondary {
+    background-color: var(--adm-surface-tile);
+    border-color: var(--adm-border);
+    color: var(--adm-text);
+}
+
+html.admin-html .btn-secondary:hover {
+    background-color: var(--adm-surface-hover);
+}
+
+/* Overview: Store Reservations, Todos, Events & Analytics Dark Coverage */
+html.admin-html .ov-card-title,
+html.admin-html .ov-event-daynum,
+html.admin-html .ov-event-title,
+html.admin-html .ov-prod-name,
+html.admin-html .ov-prod-counter-num,
+html.admin-html .ov-res-name,
+html.admin-html .ov-todo-title,
+html.admin-html .ov-kpi-val,
+html.admin-html .ov-rank-name,
+html.admin-html .ov-mention-headline {
+    color: var(--adm-text);
+}
+
+html.admin-html .ov-event-item.is-next {
+    background: var(--adm-surface-tile);
+    border-color: var(--adm-border-strong);
+}
+
+html.admin-html .ov-prod-highlight {
+    background: var(--adm-surface-tile);
+    border-color: var(--adm-border);
+}
+
+html.admin-html .ov-prod-thumb {
+    background: var(--adm-surface);
+    border-color: var(--adm-border);
+}
+
+html.admin-html .ov-chip {
+    background: var(--adm-surface);
+    border-color: var(--adm-border);
+    color: var(--adm-text-secondary);
+}
+
+html.admin-html .ov-res-row:hover {
+    background: var(--adm-surface-tile);
+}
+
+html.admin-html .ov-avatar-initials {
+    background: var(--adm-surface-hover);
+    color: var(--adm-text);
+}
+
+html.admin-html .ov-todo-card,
+html.admin-html .ov-todo-card.has-subtasks,
+html.admin-html .ov-todo-card.is-mine {
+    background: var(--adm-surface-tile) !important;
+    border-color: var(--adm-border);
+    color: var(--adm-text);
+}
+
+html.admin-html .ov-todo-card.is-mine {
+    border-color: var(--adm-border-strong);
+}
+
+html.admin-html .ov-check-btn {
+    background: var(--adm-surface);
+    border-color: var(--adm-border-strong);
+}
+
+html.admin-html .ov-check-btn:hover {
+    background: var(--adm-surface-hover);
+    border-color: var(--adm-text);
+}
+
+html.admin-html .ov-check-btn.is-done {
+    background: var(--adm-inv-bg) !important;
+    border-color: var(--adm-inv-bg) !important;
+    color: var(--adm-inv-text) !important;
+}
+
+html.admin-html .ov-subtodo-trigger {
+    background: var(--adm-surface);
+    border-color: var(--adm-border);
+    color: var(--adm-text-secondary);
+}
+
+html.admin-html .ov-subtodo-trigger:hover {
+    background: var(--adm-surface-hover);
+    border-color: var(--adm-border-strong);
+    color: var(--adm-text);
+}
+
+html.admin-html .ov-todo-assignee-pill {
+    background: var(--adm-surface);
+    border-color: var(--adm-border);
+    color: var(--adm-text-secondary);
+}
+
+html.admin-html .ov-todo-assignee-pill:hover {
+    background: var(--adm-surface-hover);
+    border-color: var(--adm-border-strong);
+    color: var(--adm-text);
+}
+
+html.admin-html .ov-todo-assignee-pill.is-mine {
+    background: var(--adm-inv-bg);
+    border-color: var(--adm-inv-bg);
+    color: var(--adm-inv-text);
+}
+
+html.admin-html .ov-user-chip-icon {
+    background: var(--adm-surface-hover);
+}
+
+html.admin-html .ov-bento-dropdown {
+    background: var(--adm-surface);
+    border-color: var(--adm-border);
+    box-shadow: 0 18px 46px var(--adm-shadow-md);
+}
+
+html.admin-html .ov-bento-option {
+    color: var(--adm-text);
+}
+
+html.admin-html .ov-bento-option:hover,
+html.admin-html .ov-bento-option.is-selected {
+    background: var(--adm-surface-tile);
+    color: var(--adm-text);
+}
+
+html.admin-html .ov-bento-me-tag {
+    background: var(--adm-surface-hover);
+    color: var(--adm-text-secondary);
+}
+
+html.admin-html .ov-bento-check {
+    color: var(--adm-text);
+}
+
+html.admin-html .ov-analytics-section {
+    background: var(--adm-surface-alt);
+    border-color: var(--adm-border);
+}
+
+html.admin-html .ov-kpi-card {
+    background: var(--adm-surface-tile);
+    border-color: var(--adm-border);
+}
+
+html.admin-html .ov-bar-views {
+    background: var(--adm-inv-bg);
+}
+
+html.admin-html .ov-rank-row {
+    background: var(--adm-surface-tile);
+    border-color: var(--adm-border);
+}
+
+html.admin-html .ov-rank-count {
+    background: var(--adm-surface);
+    color: var(--adm-text);
+    border-color: var(--adm-border);
+}
+
+html.admin-html .ov-chart-legend,
+html.admin-html .ov-legend-item {
+    color: var(--adm-text-secondary);
+}
+
+html.admin-html .ov-mentions-inbox {
+    background: var(--adm-surface-alt);
+    border-color: var(--adm-border-strong);
+}
+
+html.admin-html .ov-mention-item {
+    background: var(--adm-surface);
+    border-color: var(--adm-border);
+}
+
+/* Kanban Tasks Workspace (.kb-*) Dark Coverage */
+html.admin-html .kb-main-title,
+html.admin-html .kb-col-title,
+html.admin-html .kb-card-title,
+html.admin-html .kb-modal-comment-meta strong,
+html.admin-html .kb-modal-subtask-item span {
+    color: var(--adm-text);
+}
+
+html.admin-html .kb-bc-pill,
+html.admin-html .kb-metric-pill,
+html.admin-html .kb-view-tabs,
+html.admin-html .kb-col-count,
+html.admin-html .kb-modal-count-chip,
+html.admin-html .kb-modal-progress-track {
+    background: var(--adm-surface-tile);
+    border-color: var(--adm-border);
+    color: var(--adm-text-secondary);
+}
+
+html.admin-html .kb-bc-home-btn:hover {
+    background: var(--adm-surface-tile) !important;
+    color: var(--adm-text) !important;
+}
+
+html.admin-html .kb-metric-pill.is-mine,
+html.admin-html .kb-btn-primary,
+html.admin-html .kb-tag-toggle.is-selected {
+    background: var(--adm-inv-bg) !important;
+    border-color: var(--adm-inv-bg) !important;
+    color: var(--adm-inv-text) !important;
+}
+
+html.admin-html .kb-view-tab {
+    color: var(--adm-text-secondary) !important;
+}
+
+html.admin-html .kb-view-tab:hover {
+    color: var(--adm-text) !important;
+}
+
+html.admin-html .kb-view-tab.active {
+    background: var(--adm-surface) !important;
+    color: var(--adm-text) !important;
+}
+
+html.admin-html .kb-search-box,
+html.admin-html .kb-btn-outline,
+html.admin-html .kb-card,
+html.admin-html .kb-quick-composer,
+html.admin-html .kb-list-group,
+html.admin-html .kb-modal-input,
+html.admin-html .kb-modal-subtask-item,
+html.admin-html .kb-modal-comment-item {
+    background: var(--adm-surface) !important;
+    border-color: var(--adm-border) !important;
+    color: var(--adm-text) !important;
+}
+
+html.admin-html .kb-search-box input {
+    color: var(--adm-text) !important;
+}
+
+html.admin-html .kb-btn-outline:hover {
+    background: var(--adm-surface-tile) !important;
+    border-color: var(--adm-border-strong) !important;
+    color: var(--adm-text) !important;
+}
+
+html.admin-html .kb-column,
+html.admin-html .kb-list-group-head,
+html.admin-html .kb-modal-section,
+html.admin-html .kb-tag-toggle {
+    background: var(--adm-surface-alt) !important;
+    border-color: var(--adm-border) !important;
+    color: var(--adm-text);
+}
+
+html.admin-html .kb-column.is-drag-over {
+    background: var(--adm-surface-hover) !important;
+}
+
+html.admin-html .kb-col-icon-btn:hover,
+html.admin-html .kb-card-mini-btn:hover,
+html.admin-html .kb-add-card-trigger:hover {
+    background: var(--adm-surface-hover) !important;
+    color: var(--adm-text) !important;
+}
+
+html.admin-html .kb-card-assignee-btn:hover,
+html.admin-html .kb-card-assignee-btn.is-mine {
+    background: var(--adm-surface-tile) !important;
+    border-color: var(--adm-border-strong) !important;
+    color: var(--adm-text) !important;
+}
+
+html.admin-html .kb-list-row {
+    border-bottom-color: var(--adm-border-subtle);
+}
+
+html.admin-html .kb-list-row:hover {
+    background: var(--adm-surface-alt);
+}
+
+html.admin-html .kb-list-group-head strong,
+html.admin-html .kb-list-group-title {
+    color: var(--adm-text) !important;
+}
+
+/* Asana Centered Task Modal Dark Coverage */
+html.admin-html .asana-drawer-topbar,
+html.admin-html .asana-activity-feed,
+html.admin-html .asana-drawer-footer,
+html.admin-html .asana-subtask-breadcrumb {
+    background: var(--adm-surface-alt);
+    border-color: var(--adm-border);
+}
+
+html.admin-html .asana-title-field,
+html.admin-html .asana-block-title,
+html.admin-html .asana-activity-title,
+html.admin-html .asana-comment-head strong,
+html.admin-html .asana-comment-text,
+html.admin-html .asana-subtask-row span,
+html.admin-html .asana-field-pill,
+html.admin-html .asana-inline-input,
+html.admin-html .asana-add-subtask-row input,
+html.admin-html .asana-comment-box-wrap textarea {
+    color: var(--adm-text) !important;
+}
+
+html.admin-html .asana-title-field:hover,
+html.admin-html .asana-title-field:focus,
+html.admin-html .asana-field-pill:hover,
+html.admin-html .asana-inline-input:hover,
+html.admin-html .asana-inline-input:focus,
+html.admin-html .asana-subtask-row:hover,
+html.admin-html .asana-icon-btn:hover,
+html.admin-html .asana-clear-field-btn:hover {
+    background: var(--adm-surface-tile) !important;
+    border-color: var(--adm-border-strong) !important;
+    color: var(--adm-text) !important;
+}
+
+html.admin-html .asana-complete-btn,
+html.admin-html .asana-desc-textarea,
+html.admin-html .asana-add-subtask-row,
+html.admin-html .asana-comment-bubble,
+html.admin-html .asana-comment-box-wrap,
+html.admin-html .asana-mini-btn,
+html.admin-html .asana-at-btn,
+html.admin-html .kb-mention-menu {
+    background: var(--adm-surface-tile) !important;
+    border-color: var(--adm-border) !important;
+    color: var(--adm-text) !important;
+}
+
+html.admin-html .asana-complete-btn:hover,
+html.admin-html .asana-mini-btn:hover,
+html.admin-html .asana-at-btn:hover,
+html.admin-html .kb-mention-option:hover,
+html.admin-html .kb-mention-option.is-active {
+    background: var(--adm-surface-hover) !important;
+    border-color: var(--adm-border-strong) !important;
+    color: var(--adm-text) !important;
+}
+
+html.admin-html .kb-mention-option {
+    color: var(--adm-text) !important;
+}
