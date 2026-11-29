@@ -4,7 +4,7 @@
 
 (function () {
     // VAPID Public Key per a la subscripció Push
-    const VAPID_PUBLIC_KEY = 'BB2zPqciG55GvUr54fwH4UORMp0b8nvBiRgxmxgft-gBE0CYHDXZDz-z46CEpR1pMQSeXDotdaAZi7wbU7vS6Ec';
+    const VAPID_PUBLIC_KEY = 'BLDkkGf-2zPD99wa5ImLbiJL5G9fRQ9hYO91COF9w3VJaF0q8Uq9Z7sFGmCYv_ViEfiZsSGQpKT6fus40K2GkyQ';
 
     let swRegistration = null;
     let isSubscribed = false;

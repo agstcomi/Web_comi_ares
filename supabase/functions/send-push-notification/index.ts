@@ -2,40 +2,76 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import webpush from "npm:web-push@3.6.7";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+const ALLOWED_ORIGINS = new Set([
+  "https://www.comiares.es",
+  "https://comiares.es",
+  "http://localhost:8000",
+  "http://127.0.0.1:8000",
+]);
+
+function getCorsHeaders(req: Request) {
+  const origin = req.headers.get("origin") || "";
+  const allowedOrigin = ALLOWED_ORIGINS.has(origin) ? origin : "https://www.comiares.es";
+  return {
+    "Access-Control-Allow-Origin": allowedOrigin,
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Vary": "Origin",
+  };
+}
 
 serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req);
+
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
 
   try {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+
+    if (!supabaseUrl || !supabaseServiceKey) {
+      throw new Error("Supabase environment variables not configured.");
+    }
+
+    // P0 Security: Require an authenticated Supabase user JWT (never allow anonymous calls)
+    const authHeader = req.headers.get("Authorization") || req.headers.get("authorization") || "";
+    const bearerToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+    if (!bearerToken) {
+      return new Response(JSON.stringify({ error: "Unauthorized: missing bearer token" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 401,
+      });
+    }
+
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const { data: userData, error: authErr } = await supabase.auth.getUser(bearerToken);
+    if (authErr || !userData?.user) {
+      return new Response(JSON.stringify({ error: "Unauthorized: invalid session" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 401,
+      });
+    }
+
     const { title, body, url, image, icon } = await req.json();
 
-    if (!title) {
+    if (!title || typeof title !== "string" || title.trim().length === 0) {
       return new Response(JSON.stringify({ error: "Missing notification title" }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
         status: 400,
       });
     }
 
-    const vapidPublicKey = Deno.env.get("VAPID_PUBLIC_KEY") || "BB2zPqciG55GvUr54fwH4UORMp0b8nvBiRgxmxgft-gBE0CYHDXZDz-z46CEpR1pMQSeXDotdaAZi7wbU7vS6Ec";
-    const vapidPrivateKey = Deno.env.get("VAPID_PRIVATE_KEY") || "yY_FmZ-eMK9W1lv0y-5_pqwoqCe7NSEKHTOVrJKiMm4";
+    // P0 Security: Require VAPID keys strictly from Supabase Secrets (no hardcoded private key)
+    const vapidPublicKey = Deno.env.get("VAPID_PUBLIC_KEY");
+    const vapidPrivateKey = Deno.env.get("VAPID_PRIVATE_KEY");
     const vapidSubject = Deno.env.get("VAPID_SUBJECT") || "mailto:admin@comiares.es";
 
-    webpush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey);
-
-    const supabaseUrl = Deno.env.get("SUPABASE_URL");
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_ANON_KEY");
-
-    if (!supabaseUrl || !supabaseServiceKey) {
-      throw new Error("Supabase environment variables not configured.");
+    if (!vapidPublicKey || !vapidPrivateKey) {
+      throw new Error("VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY must be set in Supabase Secrets.");
     }
 
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    webpush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey);
 
     // Obtenir totes les subscripcionsPush de la base de dades
     const { data: subscriptions, error } = await supabase

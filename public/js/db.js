@@ -2738,23 +2738,7 @@ class AppDatabase {
                     .order('created_at', { ascending: false });
                 if (error) throw error;
                 list = (data || []).map(r => this.unpackReservation(r));
-
-                // Sync check: check if any local reservations exist that are not yet in Supabase
-                try {
-                    const localItems = await this.getLocalReservations();
-                    const remoteIds = new Set(list.map(r => String(r.id)));
-                    for (const loc of localItems) {
-                        if (loc && loc.id && !remoteIds.has(String(loc.id))) {
-                            console.log('Sincronitzant reserva local pendent a Supabase:', loc.id);
-                            await this.syncReservationToSupabase(loc).catch(e => console.warn('Sync failed:', e));
-                            list.unshift(this.unpackReservation(loc));
-                            remoteIds.add(String(loc.id));
-                        }
-                    }
-                } catch(syncErr) {
-                    console.warn('Local reservation sync error:', syncErr);
-                }
-
+                // P0 Fix: Supabase és la font de veritat única; no ressuscitar reserves esborrades des de la caché local.
                 return list.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
             } catch(err) {
                 console.error('Error loading reservations from Supabase:', err);
@@ -2810,32 +2794,42 @@ class AppDatabase {
                 if (prod) {
                     const isAbrasamProd = (prod.id === 'prod-dinar-abrasam-2026' || prod.slug === 'dinar-abrasam');
                     if (isAbrasamProd && Date.now() >= new Date('2026-12-03T00:00:00+01:00').getTime()) {
-                        throw new Error(window.location.pathname.includes('/es/')
+                        const err = new Error(window.location.pathname.includes('/es/')
                             ? "El plazo para apuntarse a la comida del Abrasa'm finalizó el 2 de diciembre a las 23:59h."
                             : "El termini per a apuntar-se al dinar de l'Abrasa'm va finalitzar el 2 de desembre a les 23:59h.");
+                        err.isAvailabilityError = true;
+                        throw err;
                     }
                     if (prod.active === false) {
-                        throw new Error('Aquest producte no està disponible per a reserva.');
+                        const err = new Error('Aquest producte no està disponible per a reserva.');
+                        err.isAvailabilityError = true;
+                        throw err;
                     }
                     if (prod.status === 'closed' || prod.status === 'sold_out') {
-                        throw new Error('Les reserves d\'aquest producte estan tancades.');
+                        const err = new Error('Les reserves d\'aquest producte estan tancades.');
+                        err.isAvailabilityError = true;
+                        throw err;
                     }
                 }
                 if (Array.isArray(item.items)) {
                     const hasAbrasamItem = item.items.some(i => i.id === 'prod-dinar-abrasam-2026' || i.slug === 'dinar-abrasam');
                     if (hasAbrasamItem && Date.now() >= new Date('2026-12-03T00:00:00+01:00').getTime()) {
-                        throw new Error(window.location.pathname.includes('/es/')
+                        const err = new Error(window.location.pathname.includes('/es/')
                             ? "El plazo para apuntarse a la comida del Abrasa'm finalizó el 2 de diciembre a las 23:59h."
                             : "El termini per a apuntar-se al dinar de l'Abrasa'm va finalitzar el 2 de desembre a les 23:59h.");
+                        err.isAvailabilityError = true;
+                        throw err;
                     }
                 }
             } catch (availErr) {
-                // Only rethrow if it's our own availability/validation error, not a DB fetch error
-                if (availErr.message && (
+                // P0 Fix: Sempre rellançar errors de disponibilitat o termini (sense dependre de paraules clau fràgils)
+                if (availErr.isAvailabilityError || (availErr.message && (
                     availErr.message.includes('no està disponible') ||
                     availErr.message.includes('reserves') ||
-                    availErr.message.includes('tancad')
-                )) {
+                    availErr.message.includes('tancad') ||
+                    availErr.message.includes('termini') ||
+                    availErr.message.includes('plazo')
+                ))) {
                     throw availErr;
                 }
                 // Otherwise log and continue (defensive: don't block on DB fetch failures)

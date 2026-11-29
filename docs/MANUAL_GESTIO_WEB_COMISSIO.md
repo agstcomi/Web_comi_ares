@@ -83,9 +83,9 @@ Des d'ací es publiquen totes les novetats i comunicats oficials. En prémer **�
    * **Publicat**: ix immediatament a la web.
    * **⏰ Programat**: si trieu una data i hora futures al camp *Data i hora de publicació*, la notícia es mantindrà oculta i es publicarà sola quan arribe el moment.
    * **Esborrany**: queda guardada en privat dins l'admin sense mostrar-se al públic per acabar-la més tard.
-5. **Notificacions Push (`🔔`)**: si la casella està marcada i l'estat és *Publicat*, s'enviarà un avís emergent al mòbil/ordinador de totes les persones subscrites a les alertes de la web.
+5. **Notificacions Push (`🔔`)**: per seguretat, la casella ve **desmarcada per defecte** per evitar enviaments accidentals en editar una notícia. Si voleu avisar els veïns d'una notícia nova publicada, marqueu la casella abans de guardar.
 
-> **Atenció:** Si entreu a editar una notícia que ja estava publicada només per corregir una falta d'ortografia o canviar una paraula, **desmarqueu la casella de Notificació Push (`🔔`)** abans de guardar per no tornar a enviar l'alerta als mòbils dels veïns.
+> **Consell:** Marqueu la casella de Notificació Push (`🔔`) només quan publiqueu una notícia nova important; deixeu-la desmarcada quan feu correccions o canvis menors.
 
 ---
 

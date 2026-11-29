@@ -7,28 +7,41 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, content-type",
 };
 
+function timingSafeEqual(a: string, b: string): boolean {
+  const enc = new TextEncoder();
+  const ab = enc.encode(a);
+  const bb = enc.encode(b);
+  if (ab.length !== bb.length) return false;
+  let diff = 0;
+  for (let i = 0; i < ab.length; i++) {
+    diff |= ab[i] ^ bb[i];
+  }
+  return diff === 0;
+}
+
 serve(async (req) => {
   // Handle CORS preflight
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
 
-  // F4: Validar el secret compartit entre el webhook de Supabase i aquesta funció.
-  // Es valida contra WEBHOOK_SECRET, la clau de servei (SUPABASE_SERVICE_ROLE_KEY) o la clau anònima (SUPABASE_ANON_KEY).
-  const webhookSecret = Deno.env.get("WEBHOOK_SECRET");
-  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  // F4 + P0: Validar estrictament contra WEBHOOK_SECRET o SUPABASE_SERVICE_ROLE_KEY.
+  // MAI acceptar SUPABASE_ANON_KEY (clau pública) per evitar DoS de GitHub Actions.
+  const webhookSecret = Deno.env.get("WEBHOOK_SECRET") || "";
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 
-  const authHeader = req.headers.get("Authorization") || req.headers.get("authorization");
-  const apikeyHeader = req.headers.get("apikey") || req.headers.get("ApiKey");
+  const rawAuth = (req.headers.get("Authorization") || req.headers.get("authorization") || "").trim();
+  const token = rawAuth.startsWith("Bearer ") ? rawAuth.slice(7).trim() : rawAuth;
 
-  const isAuthorized =
-    (webhookSecret && (authHeader === `Bearer ${webhookSecret}` || authHeader === webhookSecret)) ||
-    (serviceRoleKey && (authHeader === `Bearer ${serviceRoleKey}` || authHeader === serviceRoleKey)) ||
-    (anonKey && (authHeader === `Bearer ${anonKey}` || apikeyHeader === anonKey));
+  const isAuthorized = Boolean(
+    token && (
+      (webhookSecret && timingSafeEqual(token, webhookSecret)) ||
+      (serviceRoleKey && timingSafeEqual(token, serviceRoleKey))
+    )
+  );
 
   if (!isAuthorized) {
-    console.warn("Intent d'accés no autoritzat a trigger-deploy. Auth present:", !!authHeader, "apikey present:", !!apikeyHeader);
+    console.warn("Intent d'accés no autoritzat a trigger-deploy. Auth present:", !!rawAuth);
     return new Response(JSON.stringify({ error: "Unauthorized" }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
       status: 401,

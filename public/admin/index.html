@@ -9,23 +9,20 @@
     <meta name="robots" content="noindex, nofollow">
 
     <!-- ===== CAPÇALERES DE SEGURETAT HTTP (F3) ===== -->
-    <!-- Bloqueja la càrrega d'aquesta pàgina en iframes externs (anti-clickjacking) -->
-    <meta http-equiv="X-Frame-Options" content="DENY">
     <!-- Evita que el navegador endevini el tipus MIME (MIME sniffing) -->
     <meta http-equiv="X-Content-Type-Options" content="nosniff">
     <!-- Política de referrer: només enviar l'origen en peticions al mateix domini -->
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <!-- Permisos del navegador: deshabilitar APIs sensibles que no usem -->
     <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), payment=()">
-    <!-- CSP específica per al panell admin -->
+    <!-- CSP específica per al panell admin (X-Frame-Options i frame-ancestors s'apliquen via .htaccess) -->
     <meta http-equiv="Content-Security-Policy" content="
         default-src 'self';
         script-src 'self' https://unpkg.com https://cdn.jsdelivr.net 'unsafe-inline';
-        style-src 'self' 'unsafe-inline';
+        style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
         img-src 'self' data: https: blob:;
         connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.emailjs.com;
-        font-src 'self';
-        frame-ancestors 'none';
+        font-src 'self' https://fonts.gstatic.com;
         form-action 'self';
     ">
 
@@ -1662,9 +1659,9 @@
 
     <!-- Scripts -->
     <script src="/js/admin-theme.js?v=1.0" defer></script>
-    <script src="/js/db.js?v=4.2" defer></script>
+    <script src="/js/db.js?v=4.3" defer></script>
     <script src="/js/bento-datepicker.js?v=1.0" defer></script>
-    <script src="/admin/gestio.js?v=5.8" defer></script>
+    <script src="/admin/gestio.js?v=5.9" defer></script>
     <script>
         function openModal(id) {
             const el = document.getElementById(id);

@@ -461,8 +461,12 @@ async function main() {
       if (!fs.existsSync(dataDir)) {
         fs.mkdirSync(dataDir, { recursive: true });
       }
+      // P0 Security: Excloure dades internes privades d'administració (tasques Kanban) del JSON públic
+      const PRIVATE_EVENT_IDS = new Set(['event-config-admin-todos', 'event-config-deleted-news']);
+      const publicEvents = events.filter(e => !PRIVATE_EVENT_IDS.has(e.id));
+
       fs.writeFileSync(path.join(dataDir, 'news.json'), JSON.stringify(news, null, 2), 'utf-8');
-      fs.writeFileSync(path.join(dataDir, 'events.json'), JSON.stringify(events, null, 2), 'utf-8');
+      fs.writeFileSync(path.join(dataDir, 'events.json'), JSON.stringify(publicEvents, null, 2), 'utf-8');
       fs.writeFileSync(path.join(dataDir, 'photos.json'), JSON.stringify(photos, null, 2), 'utf-8');
       fs.writeFileSync(path.join(dataDir, 'products.json'), JSON.stringify(products, null, 2), 'utf-8');
       console.log("  [OK] Archivos de datos estáticos guardados en la carpeta /data/");

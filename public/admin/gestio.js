@@ -2791,7 +2791,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 const escId = window.db.escapeHTML ? window.db.escapeHTML(String(r.id || '')) : String(r.id || '');
                 const escName = window.db.escapeHTML ? window.db.escapeHTML(r.name + ' ' + r.surname) : (r.name + ' ' + r.surname);
                 const escEmail = window.db.escapeHTML ? window.db.escapeHTML(r.email || '') : (r.email || '');
-                const escSize = window.db.escapeHTML ? window.db.escapeHTML(r.size || '') : (r.size || '');
+                // P0 Fix: Si és una comanda d'un sol article/menú però r.size diu "Vàries talles", mostrar la talla/menú real de l'article
+                let rawSize = r.size || '';
+                if ((!rawSize || rawSize === 'Vàries talles' || rawSize === 'Varias tallas') && Array.isArray(r.items) && r.items.length === 1 && r.items[0].size) {
+                    rawSize = r.items[0].size;
+                }
+                const escSize = window.db.escapeHTML ? window.db.escapeHTML(rawSize) : rawSize;
                 const escProd = window.db.escapeHTML ? window.db.escapeHTML(r.product_name || 'Samarreta homenatge Ares SD') : (r.product_name || 'Samarreta homenatge Ares SD');
                 const escNotes = (r.clean_notes || r.notes || '')
                     .replace(/<!--ORDER_METADATA:[\s\S]*?-->/g, '')
@@ -2921,13 +2926,13 @@ document.addEventListener('DOMContentLoaded', () => {
             }).join('');
         }
 
-        // Stats
+        // Stats (P0 Fix: incloure tots els estats pendents com pending_onsite / pending_cash)
         const activeReservations = displayReservations.filter(r => r.status !== 'cancelled');
         const totalUnits = activeReservations.reduce((a, r) => a + (r.quantity || 1), 0);
         const totalRevenue = activeReservations.filter(r => r.status === 'paid').reduce((a, r) => a + (r.amount_cents || 0), 0);
         const paidCount = displayReservations.filter(r => r.status === 'paid').length;
-        const pendingCount = displayReservations.filter(r => r.status === 'pending' || r.status === 'pending_transfer').length;
         const cancelledCount = displayReservations.filter(r => r.status === 'cancelled').length;
+        const pendingCount = displayReservations.filter(r => r.status !== 'paid' && r.status !== 'cancelled').length;
 
         const sizeCounts = {};
         activeReservations.forEach(r => {
@@ -3149,18 +3154,24 @@ document.addEventListener('DOMContentLoaded', () => {
                         itemAmount = ((r.amount_cents / 100) / r.items.length).toFixed(2);
                     }
 
+                    const csvCell = (val) => {
+                        let str = String(val ?? '');
+                        if (/^[=+\-@\t\r]/.test(str)) str = "'" + str;
+                        return `"${str.replace(/"/g, '""')}"`;
+                    };
+
                     rows.push([
-                        `"${prodName.replace(/"/g, '""')}"`,
-                        `"${size.replace(/"/g, '""')}"`,
+                        csvCell(prodName),
+                        csvCell(size),
                         qty,
-                        `"${(r.name || '').replace(/"/g, '""')}"`,
-                        `"${(r.surname || '').replace(/"/g, '""')}"`,
-                        `"${(r.email || '').replace(/"/g, '""')}"`,
+                        csvCell(r.name || ''),
+                        csvCell(r.surname || ''),
+                        csvCell(r.email || ''),
                         itemAmount,
-                        `"${statusText}"`,
-                        `"${dateText}"`,
-                        `"${conceptText.replace(/"/g, '""')}"`,
-                        `"${cleanNotes.replace(/"/g, '""')}"`
+                        csvCell(statusText),
+                        csvCell(dateText),
+                        csvCell(conceptText),
+                        csvCell(cleanNotes)
                     ]);
                 });
             } else {
@@ -3169,19 +3180,24 @@ document.addEventListener('DOMContentLoaded', () => {
                 const size = r.size || 'Talla Única';
                 const qty = parseInt(r.quantity, 10) || 1;
                 const totalAmount = r.amount_cents ? (r.amount_cents / 100).toFixed(2) : '0.00';
+                const csvCell = (val) => {
+                    let str = String(val ?? '');
+                    if (/^[=+\-@\t\r]/.test(str)) str = "'" + str;
+                    return `"${str.replace(/"/g, '""')}"`;
+                };
 
                 rows.push([
-                    `"${prodName.replace(/"/g, '""')}"`,
-                    `"${size.replace(/"/g, '""')}"`,
+                    csvCell(prodName),
+                    csvCell(size),
                     qty,
-                    `"${(r.name || '').replace(/"/g, '""')}"`,
-                    `"${(r.surname || '').replace(/"/g, '""')}"`,
-                    `"${(r.email || '').replace(/"/g, '""')}"`,
+                    csvCell(r.name || ''),
+                    csvCell(r.surname || ''),
+                    csvCell(r.email || ''),
                     totalAmount,
-                    `"${statusText}"`,
-                    `"${dateText}"`,
-                    `"${conceptText.replace(/"/g, '""')}"`,
-                    `"${cleanNotes.replace(/"/g, '""')}"`
+                    csvCell(statusText),
+                    csvCell(dateText),
+                    csvCell(conceptText),
+                    csvCell(cleanNotes)
                 ]);
             }
         });
@@ -3455,16 +3471,16 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Toggle reservations button
+    // Toggle reservations button (P0 Fix: merge existing config so product_order & inactive_products are preserved)
     const btnToggle = document.getElementById('btn-toggle-reservations');
     if (btnToggle) {
         btnToggle.addEventListener('click', async () => {
-            const originalHTML = btnToggle.innerHTML;
             btnToggle.disabled = true;
             btnToggle.innerHTML = '<span style="display:inline-block;animation:spin 1s linear infinite;">⟳</span> Actualitzant...';
             reservationsOpen = !reservationsOpen;
             try {
-                await window.db.saveShopConfig({ open: reservationsOpen, price_cents: 3500 }, true);
+                const currentCfg = (await window.db.getShopConfig()) || {};
+                await window.db.saveShopConfig({ ...currentCfg, open: reservationsOpen }, true);
                 updateReservationsToggleUI();
                 await loadProductsTable();
             } catch(e) {
@@ -3473,9 +3489,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 updateReservationsToggleUI();
             } finally {
                 btnToggle.disabled = false;
-                if (!reservationsOpen) {
-                    btnToggle.innerHTML = originalHTML;
-                }
             }
         });
     }
