@@ -18,11 +18,12 @@ serve(async (req) => {
     const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY") || "";
     const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
+    const sanitizeSlug = (val: string | null) => (val || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 200);
     const url = new URL(req.url);
-    const slug = url.searchParams.get("slug");
-    const id = url.searchParams.get("id");
-    const imageForSlug = url.searchParams.get("image-for-slug");
-    const imageForId = url.searchParams.get("image-for-id");
+    const slug = sanitizeSlug(url.searchParams.get("slug"));
+    const id = sanitizeSlug(url.searchParams.get("id"));
+    const imageForSlug = sanitizeSlug(url.searchParams.get("image-for-slug"));
+    const imageForId = sanitizeSlug(url.searchParams.get("image-for-id"));
     const langParam = url.searchParams.get("lang");
 
     // Helper: Redirect to news list fallback
@@ -114,10 +115,13 @@ serve(async (req) => {
     }
 
     // Enlaces de destino final (Canonical & Redirect)
-    const targetSlug = isEs && article.slug_es ? article.slug_es : article.slug;
+    const targetSlug = sanitizeSlug(isEs && article.slug_es ? article.slug_es : article.slug);
     const pathPrefix = isEs ? "/es" : "";
-    const redirectQuery = targetSlug ? `?slug=${targetSlug}` : `?id=${article.id}`;
+    const redirectQuery = targetSlug ? `?slug=${encodeURIComponent(targetSlug)}` : `?id=${encodeURIComponent(String(article.id || ""))}`;
     const redirectUrl = `https://www.comiares.es${pathPrefix}/noticies.html${redirectQuery}`;
+    const safeRedirectAttr = escapeHtml(redirectUrl);
+    const safeOgImageAttr = escapeHtml(ogImageUrl);
+    const safeRedirectJs = JSON.stringify(redirectUrl).replace(/</g, "\\u003c");
 
     // Construir la respuesta HTML con metadatos para crawlers y redirección JS para usuarios reales
     const html = `<!DOCTYPE html>
@@ -130,33 +134,33 @@ serve(async (req) => {
   <!-- SEO & Open Graph / Facebook -->
   <meta name="description" content="${escapeHtml(subtitle || "")}">
   <meta property="og:type" content="article">
-  <meta property="og:url" content="${redirectUrl}">
+  <meta property="og:url" content="${safeRedirectAttr}">
   <meta property="og:title" content="${escapeHtml(title)}">
   <meta property="og:description" content="${escapeHtml(subtitle || "")}">
-  <meta property="og:image" content="${ogImageUrl}">
+  <meta property="og:image" content="${safeOgImageAttr}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:site_name" content="Comissió de Festes d'Ares">
   
   <!-- Twitter -->
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:url" content="${redirectUrl}">
+  <meta name="twitter:url" content="${safeRedirectAttr}">
   <meta name="twitter:title" content="${escapeHtml(title)}">
   <meta name="twitter:description" content="${escapeHtml(subtitle || "")}">
-  <meta name="twitter:image" content="${ogImageUrl}">
+  <meta name="twitter:image" content="${safeOgImageAttr}">
   
   <!-- Redirección automática inmediata para navegadores de usuarios -->
   <script type="text/javascript">
-    window.location.replace("${redirectUrl}");
+    window.location.replace(${safeRedirectJs});
   </script>
   
   <!-- Fallback de redirección (si JS está desactivado) -->
-  <meta http-equiv="refresh" content="0;url=${redirectUrl}">
+  <meta http-equiv="refresh" content="0;url=${safeRedirectAttr}">
 </head>
 <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; background-color: #f4f4f5; color: #27272a; text-align: center; padding: 2rem;">
   <div>
     <div style="font-size: 1.5rem; font-weight: bold; margin-bottom: 1rem;">Redirigint a la notícia... / Redirigiendo a la noticia...</div>
-    <div style="color: #71717a;">Si no et redirigeix automàticament, <a href="${redirectUrl}" style="color: #2563eb; text-decoration: underline;">fes clic ací</a>.</div>
+    <div style="color: #71717a;">Si no et redirigeix automàticament, <a href="${safeRedirectAttr}" style="color: #2563eb; text-decoration: underline;">fes clic ací</a>.</div>
   </div>
 </body>
 </html>`;

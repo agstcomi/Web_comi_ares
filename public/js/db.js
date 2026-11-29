@@ -3347,10 +3347,10 @@ class AppDatabase {
             } catch(e) {}
         }
 
-        // 5. Supabase upsert with 3.5s timeout (send only schema-valid columns)
+        // 5. Supabase upsert with 3.5s timeout (P2: send full schema columns with safe fallback to legacy 14 columns)
         if (this.isSupabaseConfigured()) {
             try {
-                const supabasePayload = {
+                const basePayload = {
                     id: itemToSave.id,
                     name: itemToSave.name,
                     name_es: itemToSave.name_es,
@@ -3367,15 +3367,27 @@ class AppDatabase {
                     updated_at: itemToSave.updated_at
                 };
                 if (itemToSave.created_at) {
-                    supabasePayload.created_at = itemToSave.created_at;
+                    basePayload.created_at = itemToSave.created_at;
                 }
+                const fullPayload = {
+                    ...basePayload,
+                    sizes_es: itemToSave.sizes_es || '',
+                    is_food: !!itemToSave.is_food,
+                    payment_method: itemToSave.payment_method || 'transfer',
+                    payment_notice: itemToSave.payment_notice || '',
+                    payment_notice_es: itemToSave.payment_notice_es || '',
+                    active: itemToSave.active !== false
+                };
 
-                const upsertPromise = this.supabase
-                    .from('products')
-                    .upsert([supabasePayload])
-                    .select();
-                const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('Supabase save timeout')), 3500));
-                const { data, error } = await Promise.race([upsertPromise, timeoutPromise]);
+                const runUpsert = (payload) => Promise.race([
+                    this.supabase.from('products').upsert([payload]).select(),
+                    new Promise((_, reject) => setTimeout(() => reject(new Error('Supabase save timeout')), 3500))
+                ]);
+
+                let { data, error } = await runUpsert(fullPayload);
+                if (error && /column .* does not exist|schema cache/i.test(error.message || '')) {
+                    ({ data, error } = await runUpsert(basePayload));
+                }
                 if (error) {
                     console.warn("Supabase upsert product warning:", error.message || error);
                 } else if (data && data[0]) {
@@ -3387,6 +3399,24 @@ class AppDatabase {
         }
 
         return itemToSave;
+    }
+
+    // P2: Append-only Admin Audit Log helper (no-ops gracefully if migration not yet applied)
+    async logAdminAction(action, entityType, entityId = '', details = {}) {
+        if (!this.isSupabaseConfigured() || !this.supabase) return;
+        try {
+            const user = await this.getCurrentUser();
+            const userEmail = (user && user.email) ? user.email : 'unknown';
+            await this.supabase.from('admin_audit_log').insert([{
+                user_email: userEmail,
+                action: String(action || ''),
+                entity_type: String(entityType || ''),
+                entity_id: String(entityId || ''),
+                details: details || {}
+            }]);
+        } catch (_) {
+            // Non-blocking: never break primary admin actions if audit table is pending migration
+        }
     }
 
     async deleteProduct(id) {

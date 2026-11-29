@@ -829,6 +829,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (ok) {
                     const id = btn.getAttribute('data-id');
                     await window.db.deleteNews(id);
+                    if (window.db.logAdminAction) window.db.logAdminAction('news_delete', 'news', id);
                     showAdminToast('Notícia esborrada correctament.', 'success', 3500);
                     loadNewsTable();
                 }
@@ -3363,6 +3364,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 btn.disabled = true;
                 try {
                     await window.db.updateReservationStatus(id, targetStatus);
+                    if (window.db.logAdminAction) window.db.logAdminAction('reservation_status_change', 'reservation', id, { from: prevStatus, to: targetStatus });
                     if (target) {
                         target.status = targetStatus;
                         renderReservationsUI();
@@ -3468,6 +3470,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 try {
                     await window.db.deleteReservation(id);
+                    if (window.db.logAdminAction) window.db.logAdminAction('reservation_delete', 'reservation', id);
                     selectedReservationIds.delete(String(id));
                     allReservations = allReservations.filter(r => String(r.id) !== String(id));
                     renderReservationsUI();
