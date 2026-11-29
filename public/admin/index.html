@@ -28,7 +28,7 @@
     ">
 
     <!-- Stylesheets -->
-    <link rel="stylesheet" href="../css/styles.css?v=1.34">
+    <link rel="stylesheet" href="../css/styles.css?v=1.39">
     
     <!-- Lucide Icons CDN (F10: versió anclada) -->
     <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
@@ -167,81 +167,165 @@
     </div>
 
     <!-- Dashboard Content Area (Hidden by default) -->
-    <div class="container" id="dashboard-container" style="display: none; padding-bottom: 6rem;">
-        
-        <!-- Top Greeting & User Profile Pill Row -->
-        <div class="admin-top-bar">
-            <div>
-                <div style="display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.25rem;">
-                    <span style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; letter-spacing: 0.05em;">Administració</span>
-                    <span id="db-status-badge" class="db-status-badge" style="margin-top: 0; padding: 0.12rem 0.55rem; font-size: 0.65rem; border-radius: 999px;">local</span>
-                </div>
-                <h2 style="margin-bottom: 0; font-size: clamp(1.45rem, 2.6vw, 2rem); text-transform: none; letter-spacing: -0.02em;" id="user-greeting">Hola, Admin</h2>
-            </div>
-            
-            <!-- Profile Card moved to top-right (Reference UI style) -->
-            <div class="admin-profile-card">
-                <div class="admin-profile-clickable" title="Editar el meu perfil">
-                    <div class="admin-profile-avatar">
-                        <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&q=80&w=100" alt="Avatar">
-                    </div>
-                    <div class="admin-profile-info">
-                        <h4 class="admin-profile-name">Admin</h4>
-                        <span class="admin-profile-role">admin@ares.com</span>
-                    </div>
-                    <i data-lucide="chevrons-up-down" style="width: 14px; height: 14px; color: #a1a1aa; flex-shrink: 0; margin-left: 0.15rem;"></i>
-                </div>
-                <div style="width: 1px; height: 22px; background: #e4e4e7;"></div>
-                <button id="logout-btn" title="Tancar Sessió" aria-label="Tancar Sessió" style="padding: 0.35rem;">
-                    <i data-lucide="log-out" style="width: 16px; height: 16px;"></i>
-                </button>
-            </div>
-        </div>
-
+    <div class="container" id="dashboard-container" style="display: none; padding-bottom: 3rem;">
         <div class="admin-layout">
-            <!-- Sidebar Navigation tabs -->
-            <aside class="admin-sidebar">
-                <button class="admin-tab-btn active" data-tab="tab-overview">
-                    <i data-lucide="layout-dashboard" style="width: 18px; height: 18px; margin-right: 0.75rem;"></i>
-                    Inici (Dashboard)
-                </button>
-                <button class="admin-tab-btn" data-tab="tab-tasks">
-                    <i data-lucide="kanban" style="width: 18px; height: 18px; margin-right: 0.75rem;"></i>
-                    <span>Tasques</span>
-                    <span id="sidebar-tasks-badge" class="admin-sidebar-badge" style="display: none;">0</span>
-                </button>
-                <button class="admin-tab-btn" data-tab="tab-home">
-                    <i data-lucide="layout" style="width: 18px; height: 18px; margin-right: 0.75rem;"></i>
-                    Gestió de la Home
-                </button>
-                <button class="admin-tab-btn" data-tab="tab-news">
-                    <i data-lucide="newspaper" style="width: 18px; height: 18px; margin-right: 0.75rem;"></i>
-                    Notícies
-                </button>
-                <button class="admin-tab-btn" data-tab="tab-events">
-                    <i data-lucide="calendar" style="width: 18px; height: 18px; margin-right: 0.75rem;"></i>
-                    Programa d'actes
-                </button>
-                <button class="admin-tab-btn" data-tab="tab-photos">
-                    <i data-lucide="image" style="width: 18px; height: 18px; margin-right: 0.75rem;"></i>
-                    Galeria de fotos
-                </button>
-                <button class="admin-tab-btn" data-tab="tab-faqs">
-                    <i data-lucide="help-circle" style="width: 18px; height: 18px; margin-right: 0.75rem;"></i>
-                    Preguntes freqüents (FAQs)
-                </button>
-                <button class="admin-tab-btn" data-tab="tab-config">
-                    <i data-lucide="archive" style="width: 18px; height: 18px; margin-right: 0.75rem;"></i>
-                    Còpies de seguretat
-                </button>
-                <button class="admin-tab-btn" data-tab="tab-camisetes">
-                    <i data-lucide="shopping-bag" style="width: 18px; height: 18px; margin-right: 0.75rem;"></i>
-                    Tenda i Productes
-                </button>
+            <!-- Sidebar Navigation (Taskk-inspired UX/UI) -->
+            <aside class="admin-sidebar" aria-label="Navegació d'administració">
+                <!-- Brand Header -->
+                <div class="sb-brand-row">
+                    <a href="../index.html" target="_blank" class="sb-brand-link" title="Obrir web pública">
+                        <span class="sb-brand-logo-box">
+                            <img src="../img/logo.svg" alt="Logo Comissió Ares">
+                        </span>
+                        <span class="sb-brand-text">Comi Ares</span>
+                    </a>
+                    <button type="button" class="sb-mobile-close" id="sb-mobile-close" aria-label="Tancar menú">&times;</button>
+                </div>
+
+                <!-- Sidebar Quick Search -->
+                <div class="sb-search-box">
+                    <i data-lucide="search" class="sb-search-icon"></i>
+                    <input type="text" id="sb-search-input" placeholder="Cercar..." autocomplete="off" aria-label="Cercar al menú">
+                    <kbd class="sb-search-kbd" id="sb-search-kbd">⌘K</kbd>
+                    <button type="button" class="sb-search-clear" id="sb-search-clear" style="display: none;" aria-label="Netejar cerca">&times;</button>
+                </div>
+
+                <!-- Main Navigation -->
+                <nav class="sb-nav-list" aria-label="Seccions principals">
+                    <button type="button" class="admin-tab-btn active" data-tab="tab-overview" data-sb-keywords="inici dashboard resum analitica estadistiques home mencions notificacions">
+                        <i data-lucide="home" class="sb-item-icon"></i>
+                        <span class="sb-item-label">Inici</span>
+                        <span id="sidebar-mentions-badge" class="admin-sidebar-badge is-mention-alert" style="display: none;" title="Mencions pendents">@0</span>
+                    </button>
+                    <button type="button" class="admin-tab-btn" data-tab="tab-tasks" data-sb-keywords="tasques kanban tauler to-do pendents">
+                        <i data-lucide="clipboard-list" class="sb-item-icon"></i>
+                        <span class="sb-item-label">Tasques</span>
+                        <span id="sidebar-tasks-badge" class="admin-sidebar-badge" style="display: none;">0</span>
+                    </button>
+                    <button type="button" class="admin-tab-btn" data-tab="tab-news" data-sb-keywords="noticies articles blog publicacions">
+                        <i data-lucide="file-text" class="sb-item-icon"></i>
+                        <span class="sb-item-label">Notícies</span>
+                    </button>
+                    <button type="button" class="admin-tab-btn" data-tab="tab-events" data-sb-keywords="programa actes calendari horaris festes esdeveniments">
+                        <i data-lucide="calendar" class="sb-item-icon"></i>
+                        <span class="sb-item-label">Programació</span>
+                    </button>
+                    <button type="button" class="admin-tab-btn" data-tab="tab-camisetes" data-sb-keywords="tenda productes reserves comandes camisetes dinar pagaments">
+                        <i data-lucide="shopping-bag" class="sb-item-icon"></i>
+                        <span class="sb-item-label">Tenda i Reserves</span>
+                    </button>
+                    <button type="button" class="admin-tab-btn" data-tab="tab-photos" data-sb-keywords="galeria fotos imatges albums">
+                        <i data-lucide="image" class="sb-item-icon"></i>
+                        <span class="sb-item-label">Galeria</span>
+                    </button>
+                    <button type="button" class="admin-tab-btn" data-tab="tab-faqs" data-sb-keywords="preguntes frequents faqs ajuda dubtes">
+                        <i data-lucide="help-circle" class="sb-item-icon"></i>
+                        <span class="sb-item-label">Preguntes (FAQs)</span>
+                    </button>
+                </nav>
+
+                <div class="sb-divider"></div>
+
+                <!-- Collapsible Group 1: Web i Sistema -->
+                <div class="sb-group is-open" id="sb-group-web">
+                    <div class="sb-group-header">
+                        <button type="button" class="sb-group-toggle" data-sb-group="sb-group-web" aria-expanded="true">
+                            <i data-lucide="chevron-down" class="sb-group-chevron"></i>
+                            <span>Web i Sistema</span>
+                        </button>
+                        <div class="sb-group-actions">
+                            <button type="button" class="sb-group-mini-btn" id="sb-btn-edit-home-quick" title="Configurar portada">
+                                <i data-lucide="sliders-horizontal" style="width: 13px; height: 13px;"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="sb-group-items">
+                        <button type="button" class="admin-tab-btn" data-tab="tab-home" data-sb-keywords="gestio portada home moduls benvinguda">
+                            <i data-lucide="folder" class="sb-item-icon"></i>
+                            <span class="sb-item-label">Portada (Home)</span>
+                        </button>
+                        <button type="button" class="admin-tab-btn" data-tab="tab-countdown" data-sb-keywords="compte enrere rellotge temporitzador">
+                            <i data-lucide="clock" class="sb-item-icon"></i>
+                            <span class="sb-item-label">Compte enrere</span>
+                        </button>
+                        <button type="button" class="admin-tab-btn" data-tab="tab-config" data-sb-keywords="copies seguretat backup exportar json">
+                            <i data-lucide="folder-archive" class="sb-item-icon"></i>
+                            <span class="sb-item-label">Còpies de seguretat</span>
+                        </button>
+                        <button type="button" class="admin-tab-btn" data-tab="tab-profile" data-sb-keywords="perfil avatar nom compte usuari">
+                            <i data-lucide="user-cog" class="sb-item-icon"></i>
+                            <span class="sb-item-label">Perfil d'usuari</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Collapsible Group 2: Dreceres / Accions ràpides -->
+                <div class="sb-group" id="sb-group-shortcuts">
+                    <div class="sb-group-header">
+                        <button type="button" class="sb-group-toggle" data-sb-group="sb-group-shortcuts" aria-expanded="false">
+                            <i data-lucide="chevron-down" class="sb-group-chevron"></i>
+                            <span>Dreceres</span>
+                        </button>
+                        <div class="sb-group-actions">
+                            <button type="button" class="sb-group-mini-btn" id="sb-btn-plus-task" title="Nova tasca ràpida">
+                                <i data-lucide="plus" style="width: 14px; height: 14px;"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="sb-group-items">
+                        <button type="button" class="sb-action-link" id="sb-quick-new-news" data-sb-keywords="nova noticia escriure redactar">
+                            <i data-lucide="file-plus-2" class="sb-item-icon"></i>
+                            <span class="sb-item-label">Nova notícia</span>
+                        </button>
+                        <button type="button" class="sb-action-link" id="sb-quick-new-event" data-sb-keywords="nou acte crear esdeveniment">
+                            <i data-lucide="calendar-plus" class="sb-item-icon"></i>
+                            <span class="sb-item-label">Afegir acte</span>
+                        </button>
+                        <a href="../index.html" target="_blank" class="sb-action-link" data-sb-keywords="veure web publica portada">
+                            <i data-lucide="external-link" class="sb-item-icon"></i>
+                            <span class="sb-item-label">Veure web pública</span>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="sb-empty-search" id="sb-empty-search" style="display: none;">
+                    Cap resultat per a la cerca.
+                </div>
             </aside>
 
-            <!-- Main Work Panels -->
-            <main style="min-width: 0;"> <!-- prevent grid overflow -->
+            <!-- Right White Workspace Sheet (Taskk Main Surface) -->
+            <div class="admin-workspace-sheet">
+                <!-- Top Greeting & User Profile Pill Row -->
+                <div class="admin-top-bar">
+                    <div>
+                        <div style="display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.25rem;">
+                            <span style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; letter-spacing: 0.05em;">Administració</span>
+                            <span id="db-status-badge" class="db-status-badge" style="margin-top: 0; padding: 0.12rem 0.55rem; font-size: 0.65rem; border-radius: 999px;">local</span>
+                        </div>
+                        <h2 style="margin-bottom: 0; font-size: clamp(1.45rem, 2.6vw, 2rem); text-transform: none; letter-spacing: -0.02em;" id="user-greeting">Hola, Admin</h2>
+                    </div>
+                    
+                    <!-- Profile Card top-right -->
+                    <div class="admin-profile-card">
+                        <div class="admin-profile-clickable" title="Editar el meu perfil">
+                            <div class="admin-profile-avatar">
+                                <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&q=80&w=100" alt="Avatar">
+                            </div>
+                            <div class="admin-profile-info">
+                                <h4 class="admin-profile-name">Admin</h4>
+                                <span class="admin-profile-role">admin@ares.com</span>
+                            </div>
+                            <i data-lucide="chevrons-up-down" style="width: 14px; height: 14px; color: #a1a1aa; flex-shrink: 0; margin-left: 0.15rem;"></i>
+                        </div>
+                        <div style="width: 1px; height: 22px; background: #e4e4e7;"></div>
+                        <button id="logout-btn" title="Tancar Sessió" aria-label="Tancar Sessió" style="padding: 0.35rem;">
+                            <i data-lucide="log-out" style="width: 16px; height: 16px;"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Main Work Panels -->
+                <main style="min-width: 0;"> <!-- prevent grid overflow -->
 
                 <!-- OVERVIEW DASHBOARD PANEL (HOME DEL ADMIN) -->
                 <div class="admin-panel active" id="tab-overview">
@@ -264,6 +348,9 @@
                             </a>
                         </div>
                     </div>
+
+                    <!-- NOTIFICACIONS DE CITACIONS (@mencions) EN COMENTARIS DE TASQUES -->
+                    <div id="ov-mentions-inbox" class="ov-mentions-inbox" style="display: none;"></div>
 
                     <!-- BLOC SUPERIOR: Calendari + Pròxims Esdeveniments -->
                     <div class="ov-top-frame" id="ov-section-calendar">
@@ -351,7 +438,16 @@
                                     <input type="text" id="ov-todo-input-title" class="ov-composer-field" placeholder="Quina tasca cal fer? (Ex: Confirmar equip de so)" required>
                                 </div>
                                 <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
-                                    <input type="date" id="ov-todo-input-date" class="ov-composer-field ov-composer-date" title="Data límit (opcional)">
+                                    <div class="ov-assignee-picker-wrap">
+                                        <input type="hidden" id="ov-todo-input-date" value="">
+                                        <button type="button" class="ov-assignee-trigger" id="ov-todo-date-btn" title="Data de venciment (opcional)">
+                                            <span class="ov-assignee-trigger-left">
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="color:#71717a;flex-shrink:0;"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                                                <span class="ov-assignee-trigger-text" id="ov-todo-date-btn-label">Sense data</span>
+                                            </span>
+                                            <svg class="ov-assignee-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                                        </button>
+                                    </div>
                                     <div class="ov-assignee-picker-wrap">
                                         <input type="hidden" id="ov-todo-input-assignee" value="">
                                         <button type="button" class="ov-assignee-trigger" id="ov-todo-assignee-btn" aria-haspopup="listbox" aria-expanded="false" title="Responsable de la tasca">
@@ -643,11 +739,11 @@
                             <h4 style="margin: 0; font-size: 1.1rem; text-transform: uppercase;">Gestió del Catàleg de la Tenda</h4>
                             <button class="btn btn-sm" id="btn-new-product" style="display: inline-flex; align-items: center; gap: 0.5rem;">
                                 <i data-lucide="plus" style="width: 14px; height: 14px;"></i>
-                                + Afegir Nou Producte
+                                Afegir Nou Producte
                             </button>
                         </div>
 
-                        <div style="overflow-x: auto;">
+                        <div class="admin-products-table-wrapper" style="overflow-x: auto;">
                             <table class="admin-table admin-products-table" style="width: 100%; border-collapse: collapse;">
                                 <thead>
                                     <tr>
@@ -945,7 +1041,8 @@
                     </div>
                 </div>
 
-            </main>
+                </main>
+            </div>
         </div>
     </div>
 
@@ -1347,118 +1444,195 @@
         </div>
     </div>
 
-    <!-- Modal Detall / Creació de Tasca Kanban -->
-    <div class="admin-form-modal" id="modal-kanban-task">
-        <div class="admin-modal-content kb-task-modal-content">
-            <div class="admin-modal-header" style="align-items: center; gap: 0.75rem;">
-                <div style="display: flex; align-items: center; gap: 0.6rem; min-width: 0;">
-                    <span id="kb-modal-status-dot" class="kb-status-dot is-todo"></span>
-                    <h3 id="kb-modal-heading" style="margin: 0; font-size: 1.15rem; text-transform: none; letter-spacing: -0.01em;">Nova tasca</h3>
-                </div>
-                <div style="display: flex; align-items: center; gap: 0.5rem;">
-                    <button type="button" id="kb-modal-delete-btn" class="kb-modal-del-btn" style="display: none;" title="Eliminar tasca">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
-                        <span>Eliminar</span>
+    <!-- Panell Lateral d'Estil Asana per a Detall / Creació de Tasca -->
+    <div class="asana-drawer-backdrop" id="modal-kanban-task" aria-hidden="true">
+        <aside class="asana-task-drawer" role="dialog" aria-labelledby="kb-task-title">
+            <!-- Sticky Top Action Bar (Asana Header) -->
+            <div class="asana-drawer-topbar">
+                <div class="asana-topbar-left">
+                    <button type="button" class="asana-complete-btn" id="asana-complete-btn">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                        <span id="asana-complete-label">Marcar com a completada</span>
                     </button>
-                    <button type="button" class="admin-modal-close" onclick="closeModal('modal-kanban-task')">&times;</button>
+                    <span class="asana-save-status" id="asana-save-status"></span>
+                </div>
+
+                <div class="asana-topbar-right">
+                    <button type="button" id="kb-modal-delete-btn" class="asana-icon-btn is-danger" style="display: none;" title="Eliminar tasca">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
+                    </button>
+                    <button type="button" class="asana-icon-btn" id="asana-close-btn" title="Tancar finestra (Esc)">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                    </button>
                 </div>
             </div>
 
-            <form id="form-kanban-task">
+            <!-- Subtask Parent Navigation Breadcrumb (Asana Nested Task Bar) -->
+            <div class="asana-subtask-breadcrumb" id="asana-subtask-breadcrumb" style="display: none;"></div>
+
+            <!-- Scrollable Asana Document Body -->
+            <form id="form-kanban-task" class="asana-drawer-scroll">
                 <input type="hidden" id="kb-task-id">
 
-                <div class="form-group" style="margin-bottom: 1.1rem;">
-                    <label for="kb-task-title">Títol de la tasca</label>
-                    <input type="text" id="kb-task-title" class="kb-modal-input kb-modal-title-input" required placeholder="Ex: Confirmar equip de so i il·luminació">
+                <div class="asana-doc-section">
+                    <!-- Editable Large Task Title -->
+                    <textarea id="kb-task-title" class="asana-title-field" rows="1" required placeholder="Escriu el nom de la tasca..."></textarea>
+
+                    <!-- Asana Metadata Rows -->
+                    <div class="asana-meta-table">
+                        <!-- Row 1: Responsable -->
+                        <div class="asana-meta-row">
+                            <span class="asana-meta-label">Responsable</span>
+                            <div class="asana-meta-val">
+                                <input type="hidden" id="kb-task-assignee" value="">
+                                <button type="button" class="asana-field-pill" id="kb-modal-assignee-btn" aria-haspopup="listbox" aria-expanded="false">
+                                    <span class="ov-assignee-trigger-left" id="kb-modal-assignee-content">
+                                        <span>Tots (Comissió)</span>
+                                    </span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Row 2: Data de venciment (Custom Bento Calendar) -->
+                        <div class="asana-meta-row">
+                            <span class="asana-meta-label">Data de venciment</span>
+                            <div class="asana-meta-val">
+                                <input type="hidden" id="kb-task-due" value="">
+                                <button type="button" class="asana-field-pill" id="kb-modal-due-btn">
+                                    <span class="asana-due-icon-circle" id="kb-modal-due-icon">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                                    </span>
+                                    <span id="kb-modal-due-label">Sense data de venciment</span>
+                                </button>
+                                <button type="button" class="asana-clear-field-btn" id="kb-modal-due-clear" style="display: none;" title="Esborrar data">&times;</button>
+                            </div>
+                        </div>
+
+                        <!-- Row 3: Columna / Estat -->
+                        <div class="asana-meta-row">
+                            <span class="asana-meta-label">Estat</span>
+                            <div class="asana-meta-val">
+                                <input type="hidden" id="kb-task-status" value="todo">
+                                <button type="button" class="asana-field-pill" id="kb-modal-status-btn">
+                                    <span id="kb-modal-status-dot" class="kb-status-dot is-todo"></span>
+                                    <span id="kb-modal-status-label">Per fer</span>
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="color:#8e8e98;"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Row 4: Àrea / Esdeveniment -->
+                        <div class="asana-meta-row">
+                            <span class="asana-meta-label">Àrea / Projecte</span>
+                            <div class="asana-meta-val">
+                                <input type="text" id="kb-task-project" class="asana-inline-input" list="kb-project-suggestions" placeholder="Ex: Abrasa'm, Festes d'Agost, Tenda...">
+                                <datalist id="kb-project-suggestions">
+                                    <option value="General"></option>
+                                    <option value="Abrasa'm"></option>
+                                    <option value="Festes d'Agost"></option>
+                                    <option value="Tenda"></option>
+                                    <option value="Comunicació"></option>
+                                    <option value="Sant Antoni"></option>
+                                    <option value="Ajuntament"></option>
+                                </datalist>
+                            </div>
+                        </div>
+
+                        <!-- Row 5: Etiquetes -->
+                        <div class="asana-meta-row is-align-top">
+                            <span class="asana-meta-label" style="padding-top: 6px;">Etiquetes</span>
+                            <div class="asana-meta-val">
+                                <div class="kb-tag-selector" id="kb-modal-tags-selector"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Descripció (Asana clean block with @mentions & File Attachments) -->
+                    <div class="asana-block">
+                        <div class="asana-block-head">
+                            <label for="kb-task-desc" class="asana-block-title" style="margin:0;">Descripció</label>
+                            <div style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                                <button type="button" class="asana-at-btn" id="kb-btn-desc-at" title="Citar un soci a la descripció (@)">
+                                    <span>@ Citar</span>
+                                </button>
+                                <button type="button" class="asana-at-btn" id="kb-btn-attach-desc" title="Adjuntar arxiu o imatge a la descripció">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>
+                                    <span id="kb-btn-attach-desc-label">Adjuntar arxiu</span>
+                                </button>
+                                <input type="file" id="kb-file-desc" multiple style="display: none;">
+                            </div>
+                        </div>
+                        <div class="asana-desc-wrap" style="position: relative;">
+                            <textarea id="kb-task-desc" class="asana-desc-textarea" rows="3" placeholder="Quins detalls o instruccions cal tindre en compte? Pots usar @nom per citar un soci o adjuntar arxius..."></textarea>
+                            <div class="kb-mention-menu is-desc-menu" id="kb-desc-mention-menu" style="display: none;" role="listbox"></div>
+                        </div>
+                        <div class="kb-desc-mentions-bar" id="kb-desc-mentions-bar" style="display: none;"></div>
+                        <div class="kb-attachments-grid" id="kb-desc-attachments-list"></div>
+                    </div>
+
+                    <!-- Subtasques -->
+                    <div class="asana-block">
+                        <div class="asana-block-head">
+                            <span class="asana-block-title" style="margin:0;">Subtasques</span>
+                            <span class="kb-modal-progress-label" id="kb-modal-progress-label">0%</span>
+                        </div>
+                        <div class="kb-modal-progress-track">
+                            <div class="kb-modal-progress-fill" id="kb-modal-progress-fill" style="width: 0%;"></div>
+                        </div>
+                        <div class="asana-subtasks-list" id="kb-modal-subtasks-list"></div>
+                        <div class="asana-add-subtask-row">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="color:#8e8e98;flex-shrink:0;"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                            <input type="text" id="kb-modal-subtask-input" placeholder="Afegir una subtasca... (Prem Enter)">
+                            <button type="button" id="kb-modal-subtask-add-btn" class="asana-mini-btn">Afegir</button>
+                        </div>
+                    </div>
                 </div>
 
-                <div class="kb-modal-grid-2">
-                    <div class="form-group" style="margin-bottom: 1rem;">
-                        <label for="kb-task-status">Columna / Estat</label>
-                        <select id="kb-task-status" class="kb-modal-input">
-                            <option value="todo">Per fer</option>
-                            <option value="in_progress">En curs</option>
-                            <option value="in_review">En revisió</option>
-                            <option value="done">Completada</option>
-                        </select>
-                    </div>
-                    <div class="form-group" style="margin-bottom: 1rem;">
-                        <label for="kb-task-project">Àrea / Esdeveniment</label>
-                        <input type="text" id="kb-task-project" class="kb-modal-input" list="kb-project-suggestions" placeholder="Ex: Abrasa'm, Festes d'Agost, Tenda...">
-                        <datalist id="kb-project-suggestions">
-                            <option value="General"></option>
-                            <option value="Abrasa'm"></option>
-                            <option value="Festes d'Agost"></option>
-                            <option value="Tenda"></option>
-                            <option value="Comunicació"></option>
-                            <option value="Sant Antoni"></option>
-                            <option value="Ajuntament"></option>
-                        </datalist>
-                    </div>
-                </div>
-
-                <div class="kb-modal-grid-2">
-                    <div class="form-group" style="margin-bottom: 1rem;">
-                        <label>Responsable</label>
-                        <input type="hidden" id="kb-task-assignee" value="">
-                        <button type="button" class="ov-assignee-trigger" id="kb-modal-assignee-btn" aria-haspopup="listbox" aria-expanded="false" style="height: 42px;">
-                            <span class="ov-assignee-trigger-left" id="kb-modal-assignee-content">
-                                <span>Tots (Comissió)</span>
-                            </span>
-                            <svg class="ov-assignee-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                        </button>
-                    </div>
-                    <div class="form-group" style="margin-bottom: 1rem;">
-                        <label for="kb-task-due">Data límit</label>
-                        <input type="date" id="kb-task-due" class="kb-modal-input" style="height: 42px;">
-                    </div>
-                </div>
-
-                <div class="form-group" style="margin-bottom: 1.1rem;">
-                    <label>Etiquetes</label>
-                    <div class="kb-tag-selector" id="kb-modal-tags-selector"></div>
-                </div>
-
-                <div class="form-group" style="margin-bottom: 1.25rem;">
-                    <label for="kb-task-desc">Descripció o detalls</label>
-                    <textarea id="kb-task-desc" class="kb-modal-input" rows="3" placeholder="Afegeix notes, telèfons de contacte o instruccions per a la comissió..."></textarea>
-                </div>
-
-                <!-- Subtasks Checklist -->
-                <div class="kb-modal-section">
-                    <div class="kb-modal-section-head">
-                        <span class="kb-modal-section-title">Subtasques i progrés</span>
-                        <span class="kb-modal-progress-label" id="kb-modal-progress-label">0%</span>
-                    </div>
-                    <div class="kb-modal-progress-track">
-                        <div class="kb-modal-progress-fill" id="kb-modal-progress-fill" style="width: 0%;"></div>
-                    </div>
-                    <div class="kb-modal-subtasks-list" id="kb-modal-subtasks-list"></div>
-                    <div class="kb-modal-inline-add">
-                        <input type="text" id="kb-modal-subtask-input" class="kb-modal-input" placeholder="Nova subtasca... (Prem Enter per afegir)">
-                        <button type="button" id="kb-modal-subtask-add-btn" class="kb-btn-outline" style="height: 38px; flex-shrink: 0;">+ Afegir</button>
-                    </div>
-                </div>
-
-                <!-- Team Comments -->
-                <div class="kb-modal-section" style="margin-top: 1rem;">
-                    <div class="kb-modal-section-head">
-                        <span class="kb-modal-section-title">Comentaris de l'equip</span>
+                <!-- Asana Activity & Comments Feed -->
+                <div class="asana-activity-feed">
+                    <div class="asana-activity-header">
+                        <span class="asana-activity-title">Comentaris i activitat</span>
                         <span class="kb-modal-count-chip" id="kb-modal-comments-count">0</span>
                     </div>
-                    <div class="kb-modal-comments-list" id="kb-modal-comments-list"></div>
-                    <div class="kb-modal-inline-add">
-                        <input type="text" id="kb-modal-comment-input" class="kb-modal-input" placeholder="Escriu un comentari... (Prem Enter per afegir)">
-                        <button type="button" id="kb-modal-comment-add-btn" class="kb-btn-outline" style="height: 38px; flex-shrink: 0;">Comentar</button>
+                    <div class="asana-created-meta" id="asana-created-meta"></div>
+                    <div class="asana-comments-thread" id="kb-modal-comments-list"></div>
+                </div>
+            </form>
+
+            <!-- Sticky Bottom Footer: Comment Composer with @mentions + New Task Actions -->
+            <div class="asana-drawer-footer">
+                <!-- Floating @mention Autocomplete Menu -->
+                <div class="kb-mention-menu" id="kb-mention-menu" style="display: none;" role="listbox"></div>
+
+                <!-- Comment Box -->
+                <div class="asana-comment-composer" id="asana-comment-composer">
+                    <div class="asana-comment-avatar" id="asana-comment-my-avatar"></div>
+                    <div class="asana-comment-box-wrap">
+                        <textarea id="kb-modal-comment-input" rows="2" placeholder="Fes una pregunta o escriu una actualització... Usa @nom per citar algú o adjunta un arxiu"></textarea>
+                        <div class="kb-comment-pending-files" id="kb-comment-pending-files" style="display: none;"></div>
+                        <div class="asana-comment-toolbar">
+                            <div style="display: inline-flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
+                                <button type="button" class="asana-at-btn" id="kb-btn-insert-at" title="Citar un membre de la comissió (@)">
+                                    <span>@ Citar soci</span>
+                                </button>
+                                <button type="button" class="asana-at-btn" id="kb-btn-attach-comment" title="Adjuntar arxius al comentari">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>
+                                    <span id="kb-btn-attach-comment-label">Adjuntar</span>
+                                </button>
+                                <input type="file" id="kb-file-comment" multiple style="display: none;">
+                            </div>
+                            <button type="button" id="kb-modal-comment-add-btn" class="kb-btn-primary" style="height: 30px; padding: 0 0.8rem !important; font-size: 0.76rem !important;">Comentar</button>
+                        </div>
                     </div>
                 </div>
 
-                <div style="display: flex; justify-content: flex-end; gap: 0.65rem; margin-top: 1.5rem; padding-top: 1.1rem; border-top: 1px solid #ededf2;">
-                    <button type="button" class="kb-btn-outline" onclick="closeModal('modal-kanban-task')">Cancel·lar</button>
-                    <button type="submit" class="kb-btn-primary" id="kb-modal-save-btn">Guardar tasca</button>
+                <!-- Create/Save bar (shown when creating a brand-new task) -->
+                <div class="asana-create-bar" id="asana-create-bar" style="display: none;">
+                    <button type="button" class="kb-btn-outline" id="asana-cancel-new-btn">Cancel·lar</button>
+                    <button type="button" class="kb-btn-primary" id="kb-modal-save-btn">Crear tasca</button>
                 </div>
-            </form>
-        </div>
+            </div>
+        </aside>
     </div>
 
     <!-- Toast Notifications Container -->
@@ -1475,8 +1649,8 @@
     </script>
 
     <!-- Scripts -->
-    <script src="/js/db.js?v=4.1" defer></script>
-    <script src="/admin/gestio.js?v=5.1" defer></script>
+    <script src="/js/db.js?v=4.2" defer></script>
+    <script src="/admin/gestio.js?v=5.5" defer></script>
     <script>
         function openModal(id) {
             const el = document.getElementById(id);

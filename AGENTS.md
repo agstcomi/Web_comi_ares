@@ -5,7 +5,9 @@ Este archivo sirve como guía de transferencia para el agente de IA que continua
 ---
 
 ## 1. Contexto General y Objetivos
-Estamos trabajando en el sitio web de la **Comissió de Festes d'Ares del Maestrat**. La web tiene versión en valenciano (raíz `/`) y en castellano (`/es/`). El backend es **Supabase** (auth + database + storage + edge functions). El panel de administración está en `/admin`.
+Estamos trabajando en el sitio web de la **Comissió de Festes d'Ares del Maestrat**. La web tiene versión en valenciano (raíz `/`) y en castellano (`/es/`). El backend es **Supabase** (auth + database + storage + edge functions). El panel de administración está en `/admin` (arquitectura en `public/`).
+
+> **REGLA OBLIGATORIA DE DOCUMENTACIÓN PARA SOCIOS**: Siempre que se añada, modifique o elimine cualquier apartado o funcionalidad de la web pública o del panel `/admin`, **SE DEBE ACTUALIZAR** el documento `docs/MANUAL_GESTIO_WEB_COMISSIO.md` en la misma intervención para que los socios de la Comisión dispongan siempre de una guía fiel y al día.
 
 ---
 
@@ -737,7 +739,26 @@ Completat en PRE, verificat i pujat a `main` (PRO):
 
 ---
 
-## 50. Pròxim Pas
+## 50. Menú Lateral Taskk, Targetes Mòbils de Tenda, Fitxa Asana amb Subtasques Navegables, Adjunts, Mencions `@` i Manual de Socis (PRO)
+Completat en PRE, verificat i pujat a `main` (PRO):
+* **Menú Lateral d'Estil Taskk i App-Shell (`public/admin/index.html`, `public/css/styles.css`, `public/admin/gestio.js`)**:
+  - Superfície exterior gris suau (`#f4f4f6`) amb menú lateral net a l'esquerra i fulla blanca principal arrodonida (`.admin-workspace-sheet`, `border-radius: 26px`) a la dreta.
+  - Capçalera de marca (**Comi Ares**), cercador instantani d'apartats amb drecera `⌘K` / `Ctrl+K`, píndola activa blanca flotant i seccions desplegables tipus carpetes (**Web i Sistema** i **Dreceres**).
+* **Eliminació d'Scroll Horitzontal al Catàleg de la Tenda en Mòbil (`.admin-products-table`)**:
+  - Conversió automàtica en `<= 768px` de cada fila de producte a targeta mòbil en graella CSS al 100% d'amplada (miniatura, nom, preu, categoria, insígnies d'estat en fila i barra inferior d'ordre `↑`/`↓` + accions).
+* **Evolució Avançada del Mòdul de Tasques (Pop-up Central Asana, Calendari Bento, Subtasques, Adjunts i `@mencions`)**:
+  - **Pop-up central d'estil Asana (`#modal-kanban-task`)** amb autoguardat en viu (`✓ Guardat`), botó superior *«Marcar com a completada»* i taula neta de camps.
+  - **Calendari flotant personalitzat (`.bento-datepicker`)** amb dreceres ràpides (*Hui*, *Demà*, *+7 dies*, *Esborrar*) tant a la fitxa de tasca com al creador ràpid d'*Inici*.
+  - **Subtasques seleccionables amb navegació interna (`kbModalPath`)**: clicant sobre qualsevol subtasca (`Obrir ›`) s'accedeix a la seua pròpia fitxa completa (responsable, venciment, descripció, adjunts, subtasques i comentaris) amb barra de retorn a la tasca pare (`← Tasca principal / Subtasca`).
+  - **Arxius adjunts (`uploadTaskAttachment` a `public/js/db.js`)**: pujada d'imatges, PDFs i documents tant a la **Descripció** (inclòs `Ctrl+V` de captures) com als **Comentaris**, amb previsualització i comptador `📎` a les targetes Kanban.
+  - **Citacions `@usuari` en Descripció i Comentaris + Safata d'Avisos a *Inici* (`#ov-mentions-inbox`)**: autocompletat d'usuaris actius (`@Andreu`, `@Marc`... i `@Tots`) i panell de notificacions destacat dalt d'*Inici* (amb badge `@N` al menú lateral) que obri directament la tasca o subtasca citada i la marca com a llegida.
+* **Manual Oficial per als Socis (`docs/MANUAL_GESTIO_WEB_COMISSIO.md`)**:
+  - Creat i fixat com a document viu d'actualització obligatòria en cada intervenció futura.
+  - Cache-busting incrementat a `styles.css?v=1.39`, `db.js?v=4.2` i `gestio.js?v=5.5`.
+
+---
+
+## 51. Pròxim Pas
 * Esperar noves instruccions de l'usuari.
 
 

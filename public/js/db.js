@@ -2095,6 +2095,88 @@ class AppDatabase {
         }
     }
 
+    async uploadTaskAttachment(file) {
+        if (!file) throw new Error('Cap arxiu seleccionat.');
+        const MAX_BYTES = 10 * 1024 * 1024; // 10 MB limit
+        if (file.size > MAX_BYTES) {
+            throw new Error(`L'arxiu «${file.name}» supera el límit màxim de 10 MB.`);
+        }
+
+        let fileToUpload = file;
+        const originalName = file.name || 'adjunt';
+        const mimeType = file.type || 'application/octet-stream';
+
+        // Compress images first for speed & low egress
+        try {
+            if (mimeType.startsWith('image/')) {
+                fileToUpload = await Promise.race([
+                    this.compressImage(file, 1400, 1400, 0.78),
+                    new Promise(resolve => setTimeout(() => resolve(file), 2500))
+                ]);
+            }
+        } catch (e) {}
+
+        if (this.isSupabaseConfigured() && this.supabase) {
+            try {
+                const rawExt = originalName.includes('.') ? originalName.split('.').pop().replace(/[^a-zA-Z0-9]/g, '') : 'bin';
+                const safeExt = (rawExt || 'bin').slice(0, 8).toLowerCase();
+                const storagePath = `tasks/${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${safeExt}`;
+
+                const uploadPromise = this.supabase.storage
+                    .from('photos')
+                    .upload(storagePath, fileToUpload, {
+                        cacheControl: '31536000',
+                        upsert: false,
+                        contentType: fileToUpload.type || mimeType
+                    });
+                const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('Storage upload timeout')), 12000));
+
+                const { error } = await Promise.race([uploadPromise, timeoutPromise]);
+                if (error) throw error;
+
+                const { data: { publicUrl } } = this.supabase.storage
+                    .from('photos')
+                    .getPublicUrl(storagePath);
+
+                return {
+                    id: 'att-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6),
+                    name: originalName,
+                    url: publicUrl,
+                    type: fileToUpload.type || mimeType,
+                    size: fileToUpload.size || file.size || 0,
+                    created_at: new Date().toISOString()
+                };
+            } catch (err) {
+                console.warn('Supabase task attachment upload fallback:', err.message || err);
+                if (fileToUpload.size > 1.5 * 1024 * 1024) {
+                    throw new Error(`No s'ha pogut pujar «${originalName}» al núvol (${err.message || 'error de xarxa'}). Prova amb un arxiu més lleuger (< 1.5 MB) o una imatge/PDF.`);
+                }
+                const dataUrl = await this.readFileAsBase64(fileToUpload);
+                return {
+                    id: 'att-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6),
+                    name: originalName,
+                    url: dataUrl,
+                    type: fileToUpload.type || mimeType,
+                    size: fileToUpload.size || file.size || 0,
+                    created_at: new Date().toISOString()
+                };
+            }
+        }
+
+        if (fileToUpload.size > 1.5 * 1024 * 1024) {
+            throw new Error(`En mode local el límit per arxiu és d'1.5 MB («${originalName}»).`);
+        }
+        const dataUrl = await this.readFileAsBase64(fileToUpload);
+        return {
+            id: 'att-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6),
+            name: originalName,
+            url: dataUrl,
+            type: fileToUpload.type || mimeType,
+            size: fileToUpload.size || file.size || 0,
+            created_at: new Date().toISOString()
+        };
+    }
+
     compressImage(file, maxWidth = 1000, maxHeight = 1000, quality = 0.7) {
         // Skip compression for GIFs, SVGs, WebPs, or files under 300KB
         if (

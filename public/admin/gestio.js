@@ -123,6 +123,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function showLogin() {
+        document.body.classList.remove('admin-logged-in');
         loginContainer.style.display = 'block';
         dashboardContainer.style.display = 'none';
         if (window.lucide) window.lucide.createIcons();
@@ -198,6 +199,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function showDashboard(user) {
         currentUser = user;
+        document.body.classList.add('admin-logged-in');
         loginContainer.style.display = 'none';
         dashboardContainer.style.display = 'block';
         
@@ -334,6 +336,13 @@ document.addEventListener('DOMContentLoaded', () => {
             panels.forEach(p => p.classList.remove('active'));
 
             tab.classList.add('active');
+            const parentGroup = tab.closest('.sb-group');
+            if (parentGroup && !parentGroup.classList.contains('is-open')) {
+                parentGroup.classList.add('is-open');
+                const grpToggle = parentGroup.querySelector('.sb-group-toggle');
+                if (grpToggle) grpToggle.setAttribute('aria-expanded', 'true');
+            }
+
             const targetTab = tab.getAttribute('data-tab');
             const targetPanel = document.getElementById(targetTab);
             if (targetPanel) targetPanel.classList.add('active');
@@ -352,6 +361,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const profileClickable = document.querySelector('.admin-profile-clickable');
     if (profileClickable) {
         profileClickable.addEventListener('click', () => {
+            const profileSidebarBtn = document.querySelector('.admin-tab-btn[data-tab="tab-profile"]');
+            if (profileSidebarBtn) {
+                profileSidebarBtn.click();
+                return;
+            }
             tabs.forEach(t => t.classList.remove('active'));
             panels.forEach(p => p.classList.remove('active'));
 
@@ -360,10 +374,16 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Mobile sidebar drawer toggle
+    // Mobile sidebar drawer toggle & Taskk Sidebar Controls
     const sidebarToggle = document.querySelector('.admin-sidebar-toggle');
     const sidebar = document.querySelector('.admin-sidebar');
     const sidebarOverlay = document.getElementById('sidebar-overlay');
+    const sbMobileClose = document.getElementById('sb-mobile-close');
+
+    const closeMobileSidebar = () => {
+        if (sidebar) sidebar.classList.remove('active');
+        if (sidebarOverlay) sidebarOverlay.classList.remove('active');
+    };
 
     if (sidebarToggle && sidebar && sidebarOverlay) {
         const toggleSidebar = () => {
@@ -373,16 +393,143 @@ document.addEventListener('DOMContentLoaded', () => {
 
         sidebarToggle.addEventListener('click', toggleSidebar);
         sidebarOverlay.addEventListener('click', toggleSidebar);
+        if (sbMobileClose) sbMobileClose.addEventListener('click', closeMobileSidebar);
 
-        // Close sidebar when clicking any of the tab buttons on mobile
-        const sidebarButtons = document.querySelectorAll('.admin-tab-btn, .admin-profile-clickable');
+        // Close sidebar when clicking any navigation or quick action item on mobile
+        const sidebarButtons = document.querySelectorAll('.admin-tab-btn, .sb-action-link, .admin-profile-clickable');
         sidebarButtons.forEach(btn => {
             btn.addEventListener('click', () => {
                 if (window.innerWidth <= 768) {
-                    sidebar.classList.remove('active');
-                    sidebarOverlay.classList.remove('active');
+                    closeMobileSidebar();
                 }
             });
+        });
+    }
+
+    // Collapsible Sidebar Groups (Web i Sistema / Dreceres)
+    document.querySelectorAll('.sb-group-toggle').forEach(toggleBtn => {
+        toggleBtn.addEventListener('click', () => {
+            const grpId = toggleBtn.getAttribute('data-sb-group');
+            const grpEl = grpId ? document.getElementById(grpId) : toggleBtn.closest('.sb-group');
+            if (!grpEl) return;
+            const isOpen = grpEl.classList.toggle('is-open');
+            toggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        });
+    });
+
+    // Sidebar Quick Action Buttons
+    const sbBtnEditHome = document.getElementById('sb-btn-edit-home-quick');
+    if (sbBtnEditHome) {
+        sbBtnEditHome.addEventListener('click', () => switchAdminTab('tab-home'));
+    }
+
+    const sbBtnPlusTask = document.getElementById('sb-btn-plus-task');
+    if (sbBtnPlusTask) {
+        sbBtnPlusTask.addEventListener('click', () => {
+            switchAdminTab('tab-tasks');
+            setTimeout(() => {
+                if (typeof openKanbanTaskModal === 'function') openKanbanTaskModal(null, 'todo');
+            }, 60);
+        });
+    }
+
+    const sbQuickNews = document.getElementById('sb-quick-new-news');
+    if (sbQuickNews) {
+        sbQuickNews.addEventListener('click', () => window.open('editor.html', '_blank'));
+    }
+
+    const sbQuickEvent = document.getElementById('sb-quick-new-event');
+    if (sbQuickEvent) {
+        sbQuickEvent.addEventListener('click', () => {
+            loadCategorySelects();
+            if (formEvent) formEvent.reset();
+            const idEl = document.getElementById('event-id');
+            const titleModalEl = document.getElementById('event-modal-title');
+            const dateInputEl = document.getElementById('event-date');
+            if (idEl) idEl.value = '';
+            if (titleModalEl) titleModalEl.textContent = 'Nou Acte';
+            if (dateInputEl) dateInputEl.value = getMadridTodayStr();
+            if (modalEvent) modalEvent.classList.add('active');
+        });
+    }
+
+    // Sidebar Live Search & Cmd+K / Ctrl+K Shortcut
+    const sbSearchInput = document.getElementById('sb-search-input');
+    const sbSearchClear = document.getElementById('sb-search-clear');
+    const sbSearchKbd = document.getElementById('sb-search-kbd');
+    const sbEmptySearch = document.getElementById('sb-empty-search');
+
+    if (sbSearchInput && sidebar) {
+        const stripAccents = (str) => (str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+        const applySidebarFilter = () => {
+            const q = stripAccents(sbSearchInput.value.trim());
+            if (sbSearchClear) sbSearchClear.style.display = q ? 'inline-flex' : 'none';
+            if (sbSearchKbd) sbSearchKbd.style.display = q ? 'none' : '';
+
+            const allItems = sidebar.querySelectorAll('.admin-tab-btn, .sb-action-link');
+            let matchCount = 0;
+
+            allItems.forEach(item => {
+                const hay = stripAccents((item.textContent || '') + ' ' + (item.getAttribute('data-sb-keywords') || ''));
+                const visible = !q || hay.includes(q);
+                item.style.display = visible ? '' : 'none';
+                if (visible) matchCount++;
+            });
+
+            sidebar.querySelectorAll('.sb-group').forEach(grp => {
+                if (q) {
+                    const hasVisibleChild = Array.from(grp.querySelectorAll('.admin-tab-btn, .sb-action-link')).some(el => el.style.display !== 'none');
+                    grp.style.display = hasVisibleChild ? '' : 'none';
+                    if (hasVisibleChild) grp.classList.add('is-open');
+                } else {
+                    grp.style.display = '';
+                }
+            });
+
+            const divider = sidebar.querySelector('.sb-divider');
+            if (divider) divider.style.display = q ? 'none' : '';
+            if (sbEmptySearch) sbEmptySearch.style.display = (q && matchCount === 0) ? 'block' : 'none';
+        };
+
+        sbSearchInput.addEventListener('input', applySidebarFilter);
+
+        sbSearchInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                sbSearchInput.value = '';
+                applySidebarFilter();
+                sbSearchInput.blur();
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                const firstMatch = Array.from(sidebar.querySelectorAll('.admin-tab-btn, .sb-action-link')).find(el => el.style.display !== 'none');
+                if (firstMatch) {
+                    firstMatch.click();
+                    sbSearchInput.value = '';
+                    applySidebarFilter();
+                    sbSearchInput.blur();
+                }
+            }
+        });
+
+        if (sbSearchClear) {
+            sbSearchClear.addEventListener('click', () => {
+                sbSearchInput.value = '';
+                applySidebarFilter();
+                sbSearchInput.focus();
+            });
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+                if (!document.body.classList.contains('admin-logged-in')) return;
+                e.preventDefault();
+                if (window.innerWidth <= 768 && sidebar && !sidebar.classList.contains('active')) {
+                    sidebar.classList.add('active');
+                    if (sidebarOverlay) sidebarOverlay.classList.add('active');
+                }
+                sbSearchInput.focus();
+                sbSearchInput.select();
+            }
         });
     }
 
@@ -3324,10 +3471,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     ? '<span style="font-size:0.68rem;font-weight:700;padding:0.2rem 0.45rem;background:#f0fdf4;color:#166534;border:1px solid #bbf7d0;border-radius:4px;display:inline-flex;align-items:center;gap:0.25rem;"><span style="width:6px;height:6px;border-radius:50%;background:#22c55e;"></span>Actiu</span>'
                     : '<span style="font-size:0.68rem;font-weight:700;padding:0.2rem 0.45rem;background:#fef3c7;color:#92400e;border:1px solid #fde68a;border-radius:4px;display:inline-flex;align-items:center;gap:0.25rem;"><span style="width:6px;height:6px;border-radius:50%;background:#f59e0b;"></span>Desactivat (Ocult)</span>';
 
-                return `<tr>
+                return `<tr class="admin-product-row">
                     <!-- Col 1: Ordre Up / Down -->
-                    <td style="text-align:center; white-space:nowrap;">
-                        <div style="display:inline-flex; flex-direction:column; gap:2px; align-items:center;">
+                    <td class="prod-col-order" style="text-align:center; white-space:nowrap;">
+                        <div class="prod-order-controls" style="display:inline-flex; flex-direction:column; gap:2px; align-items:center;">
                             <button type="button" class="btn-prod-order btn-move-prod-up" data-index="${idx}" ${idx === 0 ? 'disabled' : ''} title="Pujar de posició al catàleg" data-tooltip="Pujar posició">
                                 <i data-lucide="chevron-up" style="width:12px; height:12px;"></i>
                             </button>
@@ -3338,30 +3485,30 @@ document.addEventListener('DOMContentLoaded', () => {
                     </td>
 
                     <!-- Col 2: Imatge -->
-                    <td style="text-align:center;"><img class="admin-table-img" src="${escImgUrl}" alt="${escName}"></td>
+                    <td class="prod-col-img" style="text-align:center;"><img class="admin-table-img" src="${escImgUrl}" alt="${escName}"></td>
 
                     <!-- Col 3: Nom del Producte -->
-                    <td>
-                        <div style="font-weight:600; color:var(--text-primary);">${escName}</div>
-                        <div style="font-size:0.75rem; color:var(--text-muted); font-family:monospace;">/camisetes/${window.db.escapeHTML ? window.db.escapeHTML(p.slug || '') : (p.slug || '')}</div>
+                    <td class="prod-col-name">
+                        <div class="prod-name-title" style="font-weight:600; color:var(--text-primary);">${escName}</div>
+                        <div class="prod-name-slug" style="font-size:0.75rem; color:var(--text-muted); font-family:monospace;">/tenda/${window.db.escapeHTML ? window.db.escapeHTML(p.slug || '') : (p.slug || '')}</div>
                     </td>
 
                     <!-- Col 4: Categoria -->
-                    <td style="font-size:0.85rem;color:var(--text-secondary);">${escCat}</td>
+                    <td class="prod-col-cat" style="font-size:0.85rem;color:var(--text-secondary);">${escCat}</td>
 
                     <!-- Col 5: Preu -->
-                    <td style="font-weight:700;">${priceFormatted}</td>
+                    <td class="prod-col-price" style="font-weight:700;">${priceFormatted}</td>
 
                     <!-- Col 6: Estat (Reserves + Visibilitat) -->
-                    <td>
-                        <div style="display:flex; flex-direction:column; gap:0.3rem; align-items:flex-start;">
+                    <td class="prod-col-status">
+                        <div class="prod-status-badges" style="display:flex; flex-direction:column; gap:0.3rem; align-items:flex-start;">
                             ${statusBadge}
                             ${visibilityBadge}
                         </div>
                     </td>
 
                     <!-- Col 7: Accions (Obrir/Tancar, Desactivar/Activar, Editar, Borrar) -->
-                    <td style="text-align:right;">
+                    <td class="prod-col-actions" style="text-align:right;">
                         <div class="product-actions">
                             <!-- Obrir / Tancar Reserves -->
                             <button type="button" class="btn-prod-action btn-toggle-product-status" data-id="${escId}" data-status="${p.status === 'open' ? 'closed' : 'open'}" title="${p.status === 'open' ? 'Tancar reserves d\'aquest producte' : 'Obrir reserves d\'aquest producte'}" data-tooltip="${p.status === 'open' ? 'Tancar reserves' : 'Obrir reserves'}" style="background-color:${p.status === 'open' ? '#fee2e2' : '#dcfce7'}; color:${p.status === 'open' ? '#991b1b' : '#166534'}; border-color:${p.status === 'open' ? '#fecaca' : '#bbf7d0'};">
@@ -4210,6 +4357,21 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
+        // Custom Bento date picker in Overview new task composer
+        const btnComposerDate = document.getElementById('ov-todo-date-btn');
+        const inputComposerDate = document.getElementById('ov-todo-input-date');
+        const lblComposerDate = document.getElementById('ov-todo-date-btn-label');
+        if (btnComposerDate && inputComposerDate) {
+            btnComposerDate.addEventListener('click', () => {
+                openBentoDatePicker(btnComposerDate, inputComposerDate.value, (chosenDate) => {
+                    inputComposerDate.value = chosenDate || '';
+                    if (lblComposerDate) {
+                        lblComposerDate.textContent = chosenDate ? formatTodoHumanDate(chosenDate) : 'Sense data';
+                    }
+                });
+            });
+        }
+
         // Custom Bento assignee dropdown in new task composer
         const btnComposerAssignee = document.getElementById('ov-todo-assignee-btn');
         const inputComposerAssignee = document.getElementById('ov-todo-input-assignee');
@@ -4260,9 +4422,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 titleEl.value = '';
                 dateEl.value = '';
+                if (lblComposerDate) lblComposerDate.textContent = 'Sense data';
                 assigneeEl.value = '';
                 populateTodoAssigneeSelect();
                 closeBentoAssigneeMenu();
+                closeBentoDatePicker();
                 todoForm.classList.remove('open');
 
                 ovTodos = [newTodo, ...ovTodos];
@@ -4901,10 +5065,13 @@ document.addEventListener('DOMContentLoaded', () => {
     let kbInlineAddColumn = null; // column id currently showing quick composer
     let kbDraggedTodoId = null;
 
-    // Modal working state for subtasks, tags, and comments before/during save
+    // Modal working state for task / nested subtask navigation, attachments, subtasks, tags, and comments
+    let kbModalPath = []; // e.g. ['todo-1'] or ['todo-1', 'sub-2']
     let kbModalSelectedTags = [];
+    let kbModalAttachments = [];
     let kbModalSubtasks = [];
     let kbModalComments = [];
+    let kbPendingCommentAttachments = [];
 
     function getTodoNormalizedStatus(todo) {
         if (!todo) return 'todo';
@@ -4918,21 +5085,40 @@ document.addEventListener('DOMContentLoaded', () => {
         return 'todo';
     }
 
+    function normalizeTaskNodeRecursive(node, idx = 0, isSubtask = false) {
+        if (!node) return;
+        const st = getTodoNormalizedStatus(node);
+        node.status = st;
+        node.done = (st === 'done');
+        if (!Array.isArray(node.subtasks)) node.subtasks = [];
+        if (!Array.isArray(node.tags)) node.tags = [];
+        if (!Array.isArray(node.comments)) node.comments = [];
+        if (!Array.isArray(node.attachments)) node.attachments = [];
+        if (typeof node.description !== 'string') node.description = '';
+        if (!isSubtask && (typeof node.project !== 'string' || !node.project.trim())) node.project = 'General';
+        if (typeof node.order !== 'number') node.order = idx;
+        node.subtasks.forEach((child, cIdx) => normalizeTaskNodeRecursive(child, cIdx, true));
+    }
+
     function normalizeTodoListInPlace(list) {
         if (!Array.isArray(list)) return [];
-        list.forEach((t, idx) => {
-            if (!t) return;
-            const st = getTodoNormalizedStatus(t);
-            t.status = st;
-            t.done = (st === 'done');
-            if (!Array.isArray(t.subtasks)) t.subtasks = [];
-            if (!Array.isArray(t.tags)) t.tags = [];
-            if (!Array.isArray(t.comments)) t.comments = [];
-            if (typeof t.project !== 'string' || !t.project.trim()) t.project = 'General';
-            if (typeof t.description !== 'string') t.description = '';
-            if (typeof t.order !== 'number') t.order = idx;
-        });
+        list.forEach((t, idx) => normalizeTaskNodeRecursive(t, idx, false));
         return list;
+    }
+
+    function findNodeAndChainByPath(rootList, pathIds) {
+        if (!Array.isArray(rootList) || !Array.isArray(pathIds) || pathIds.length === 0) {
+            return { node: null, chain: [] };
+        }
+        let currentLevel = rootList;
+        const chain = [];
+        for (let i = 0; i < pathIds.length; i++) {
+            const found = Array.isArray(currentLevel) ? currentLevel.find(x => x && x.id === pathIds[i]) : null;
+            if (!found) return { node: null, chain };
+            chain.push(found);
+            currentLevel = found.subtasks;
+        }
+        return { node: chain[chain.length - 1] || null, chain };
     }
 
     function syncRenderAllTaskViews() {
@@ -4947,6 +5133,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 sidebarBadge.style.display = 'none';
             }
         }
+        renderOverviewMentionsInbox();
         renderOverviewTodos();
         renderKanbanWorkspace();
     }
@@ -5326,8 +5513,721 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // =========================================================================
-    // 13. KANBAN TASKS WORKSPACE (TAULER / LLISTA / CRONOGRAMA / VENCIMENTS)
+    // 13. KANBAN TASKS WORKSPACE, BENTO CALENDAR, @MENTIONS & ASANA DRAWER
     // =========================================================================
+    let bdpActiveAnchor = null;
+    let bdpViewYear = null;
+    let bdpViewMonth = null;
+    let bdpListenersBound = false;
+    let asanaAutoSaveTimer = null;
+    let kbMentionCandidates = [];
+    let kbMentionActiveIndex = 0;
+    let kbKnownUnreadMentionIds = new Set();
+    let kbInitialMentionsSeeded = false;
+
+    function formatTodoHumanDate(dateStr) {
+        if (!dateStr) return 'Sense data de venciment';
+        const d = new Date(dateStr + 'T12:00:00');
+        if (isNaN(d.getTime())) return dateStr;
+        const today = getMadridTodayStr();
+        const tObj = new Date(today + 'T12:00:00');
+        const diff = Math.round((d.getTime() - tObj.getTime()) / 86400000);
+        const base = `${d.getDate()} ${MONTHS_SHORT_CA[d.getMonth()]} ${d.getFullYear()}`;
+        if (diff === 0) return `Hui · ${base}`;
+        if (diff === 1) return `Demà · ${base}`;
+        if (diff === -1) return `Ahir · ${base}`;
+        return base;
+    }
+
+    function addDaysToDateStr(baseDateStr, days) {
+        const d = new Date(baseDateStr + 'T12:00:00');
+        d.setDate(d.getDate() + days);
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function closeBentoDatePicker() {
+        const pop = document.getElementById('bento-datepicker');
+        if (pop) pop.classList.remove('open');
+        if (bdpActiveAnchor) {
+            bdpActiveAnchor.classList.remove('is-open');
+            bdpActiveAnchor = null;
+        }
+    }
+
+    function openBentoDatePicker(anchorBtn, selectedDateStr, onSelect) {
+        if (!anchorBtn) return;
+        if (bdpActiveAnchor === anchorBtn) {
+            closeBentoDatePicker();
+            return;
+        }
+        closeBentoAssigneeMenu();
+        closeBentoDatePicker();
+
+        let pop = document.getElementById('bento-datepicker');
+        if (!pop) {
+            pop = document.createElement('div');
+            pop.id = 'bento-datepicker';
+            pop.className = 'bento-datepicker';
+            document.body.appendChild(pop);
+        }
+
+        if (!bdpListenersBound) {
+            bdpListenersBound = true;
+            document.addEventListener('mousedown', (ev) => {
+                const p = document.getElementById('bento-datepicker');
+                if (!p || !p.classList.contains('open')) return;
+                if (p.contains(ev.target)) return;
+                if (bdpActiveAnchor && bdpActiveAnchor.contains(ev.target)) return;
+                closeBentoDatePicker();
+            });
+            document.addEventListener('keydown', (ev) => {
+                if (ev.key === 'Escape') closeBentoDatePicker();
+            });
+            window.addEventListener('resize', closeBentoDatePicker);
+            window.addEventListener('scroll', (ev) => {
+                const p = document.getElementById('bento-datepicker');
+                if (p && ev && p.contains(ev.target)) return;
+                closeBentoDatePicker();
+            }, true);
+        }
+
+        const todayStr = getMadridTodayStr();
+        const refDate = selectedDateStr ? new Date(selectedDateStr + 'T12:00:00') : new Date(todayStr + 'T12:00:00');
+        const safeRef = isNaN(refDate.getTime()) ? new Date() : refDate;
+        bdpViewYear = safeRef.getFullYear();
+        bdpViewMonth = safeRef.getMonth();
+
+        const renderGrid = () => {
+            const firstOfMonth = new Date(bdpViewYear, bdpViewMonth, 1);
+            const startOffset = (firstOfMonth.getDay() + 6) % 7; // Monday = 0
+            const daysInMonth = new Date(bdpViewYear, bdpViewMonth + 1, 0).getDate();
+            const daysInPrev = new Date(bdpViewYear, bdpViewMonth, 0).getDate();
+
+            const cells = [];
+            for (let i = startOffset - 1; i >= 0; i--) {
+                const dayNum = daysInPrev - i;
+                const dObj = new Date(bdpViewYear, bdpViewMonth - 1, dayNum);
+                const iso = `${dObj.getFullYear()}-${String(dObj.getMonth() + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+                cells.push({ dayNum, iso, outside: true });
+            }
+            for (let d = 1; d <= daysInMonth; d++) {
+                const iso = `${bdpViewYear}-${String(bdpViewMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                cells.push({ dayNum: d, iso, outside: false });
+            }
+            while (cells.length % 7 !== 0) {
+                const nextIdx = cells.length - (startOffset + daysInMonth) + 1;
+                const dObj = new Date(bdpViewYear, bdpViewMonth + 1, nextIdx);
+                const iso = `${dObj.getFullYear()}-${String(dObj.getMonth() + 1).padStart(2, '0')}-${String(dObj.getDate()).padStart(2, '0')}`;
+                cells.push({ dayNum: dObj.getDate(), iso, outside: true });
+            }
+
+            pop.innerHTML = `
+                <div class="bdp-presets">
+                    <button type="button" class="bdp-preset-btn" data-preset="${todayStr}">Hui</button>
+                    <button type="button" class="bdp-preset-btn" data-preset="${addDaysToDateStr(todayStr, 1)}">Demà</button>
+                    <button type="button" class="bdp-preset-btn" data-preset="${addDaysToDateStr(todayStr, 7)}">+7 dies</button>
+                    ${selectedDateStr ? `<button type="button" class="bdp-preset-btn is-clear" data-preset="">Esborrar</button>` : ''}
+                </div>
+                <div class="bdp-header">
+                    <div class="bdp-month-label">${MONTHS_CA[bdpViewMonth]} <span>${bdpViewYear}</span></div>
+                    <div class="bdp-nav">
+                        <button type="button" class="bdp-nav-btn" data-bdp-nav="-1" aria-label="Mes anterior">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                        </button>
+                        <button type="button" class="bdp-nav-btn" data-bdp-nav="1" aria-label="Mes següent">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="bdp-weekdays">
+                    ${WEEKDAYS_CA.map(w => `<span class="bdp-weekday">${w}</span>`).join('')}
+                </div>
+                <div class="bdp-days">
+                    ${cells.map(c => {
+                        const isSel = selectedDateStr && c.iso === selectedDateStr;
+                        const isTod = c.iso === todayStr;
+                        return `<button type="button" class="bdp-day ${c.outside ? 'is-outside' : ''} ${isTod ? 'is-today' : ''} ${isSel ? 'is-selected' : ''}" data-bdp-date="${c.iso}">${c.dayNum}</button>`;
+                    }).join('')}
+                </div>
+            `;
+
+            pop.querySelectorAll('[data-bdp-nav]').forEach(navBtn => {
+                navBtn.addEventListener('click', (ev) => {
+                    ev.stopPropagation();
+                    const delta = parseInt(navBtn.getAttribute('data-bdp-nav'), 10);
+                    bdpViewMonth += delta;
+                    if (bdpViewMonth < 0) { bdpViewMonth = 11; bdpViewYear--; }
+                    if (bdpViewMonth > 11) { bdpViewMonth = 0; bdpViewYear++; }
+                    renderGrid();
+                });
+            });
+
+            pop.querySelectorAll('[data-preset]').forEach(pBtn => {
+                pBtn.addEventListener('click', (ev) => {
+                    ev.stopPropagation();
+                    const chosen = pBtn.getAttribute('data-preset') || '';
+                    closeBentoDatePicker();
+                    if (typeof onSelect === 'function') onSelect(chosen);
+                });
+            });
+
+            pop.querySelectorAll('[data-bdp-date]').forEach(dBtn => {
+                dBtn.addEventListener('click', (ev) => {
+                    ev.stopPropagation();
+                    const chosen = dBtn.getAttribute('data-bdp-date') || '';
+                    closeBentoDatePicker();
+                    if (typeof onSelect === 'function') onSelect(chosen);
+                });
+            });
+        };
+
+        renderGrid();
+        bdpActiveAnchor = anchorBtn;
+        anchorBtn.classList.add('is-open');
+
+        pop.style.visibility = 'hidden';
+        pop.classList.add('open');
+
+        const rect = anchorBtn.getBoundingClientRect();
+        const popW = 286;
+        const popH = pop.offsetHeight || 300;
+        let left = rect.left;
+        if (left + popW > window.innerWidth - 12) left = window.innerWidth - popW - 12;
+        if (left < 12) left = 12;
+        let top = rect.bottom + 6;
+        if (top + popH > window.innerHeight - 12 && rect.top - popH - 6 >= 12) {
+            top = rect.top - popH - 6;
+        }
+        pop.style.left = `${Math.round(left)}px`;
+        pop.style.top = `${Math.round(top)}px`;
+        pop.style.visibility = '';
+    }
+
+    // -------------------------------------------------------------------------
+    // @Mentions Helpers & Inici Notification Inbox
+    // -------------------------------------------------------------------------
+    function stripAccentsLower(str) {
+        return (str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    }
+
+    function getMentionableUsersList() {
+        const list = ovAdminUsers.map(u => {
+            const em = (u.email || '').trim().toLowerCase();
+            const rawName = (u.display_name || em.split('@')[0] || 'Usuari').trim();
+            const handle = rawName.replace(/\s+/g, '');
+            return { handle, label: rawName, email: em, user: u };
+        });
+        list.push({ handle: 'Tots', label: 'Tots (Tota la Comissió)', email: '*', user: null });
+        return list;
+    }
+
+    function extractMentionedEmailsFromText(text) {
+        if (!text) return [];
+        const candidates = getMentionableUsersList();
+        const found = new Set();
+        const regex = /(?:^|\s)@([^\s@.,;:!?()[\]{}<>]+)/g;
+        let match;
+        while ((match = regex.exec(text)) !== null) {
+            const token = stripAccentsLower(match[1]);
+            if (token === 'tots' || token === 'comissio') {
+                found.add('*');
+                continue;
+            }
+            candidates.forEach(c => {
+                if (c.email === '*') return;
+                const hNorm = stripAccentsLower(c.handle);
+                const lblNorm = stripAccentsLower(c.label);
+                const prefixNorm = stripAccentsLower(c.email.split('@')[0]);
+                if (token === hNorm || token === lblNorm || token === prefixNorm) {
+                    found.add(c.email);
+                }
+            });
+        }
+        return Array.from(found);
+    }
+
+    function formatCommentWithMentionChips(rawText) {
+        const escaped = window.db.escapeHTML(rawText || '');
+        const candidates = getMentionableUsersList();
+        const myEmail = (currentUser && currentUser.email ? currentUser.email : '').toLowerCase();
+
+        return escaped.replace(/(^|\s)(@[^\s@.,;:!?()[\]{}&<>]+)/g, (full, space, atWord) => {
+            const cleanToken = stripAccentsLower(atWord.slice(1));
+            const matched = candidates.find(c => {
+                if (c.email === '*') return cleanToken === 'tots' || cleanToken === 'comissio';
+                return cleanToken === stripAccentsLower(c.handle)
+                    || cleanToken === stripAccentsLower(c.label)
+                    || cleanToken === stripAccentsLower(c.email.split('@')[0]);
+            });
+            if (!matched) return full;
+            const isMe = matched.email === '*' || (myEmail && matched.email === myEmail);
+            return `${space}<span class="kb-mention-chip ${isMe ? 'is-me' : ''}">${atWord}</span>`;
+        });
+    }
+
+    function isCommentUnreadMentionForCurrentUser(comment) {
+        if (!comment || !currentUser || !currentUser.email) return false;
+        const myEmail = currentUser.email.toLowerCase();
+        const authorEmail = (comment.author_email || '').toLowerCase();
+        if (authorEmail && authorEmail === myEmail) return false;
+
+        const readBy = Array.isArray(comment.read_by) ? comment.read_by.map(x => String(x).toLowerCase()) : [];
+        if (readBy.includes(myEmail)) return false;
+
+        const mentions = Array.isArray(comment.mentions)
+            ? comment.mentions.map(x => String(x).toLowerCase())
+            : extractMentionedEmailsFromText(comment.text || '');
+
+        return mentions.includes('*') || mentions.includes(myEmail);
+    }
+
+    function isDescriptionUnreadMentionForCurrentUser(node) {
+        if (!node || !node.description || !currentUser || !currentUser.email) return false;
+        const myEmail = currentUser.email.toLowerCase();
+        const authorEmail = (node.description_author_email || node.created_by_email || '').toLowerCase();
+        if (authorEmail && authorEmail === myEmail) return false;
+
+        const readBy = Array.isArray(node.description_read_by) ? node.description_read_by.map(x => String(x).toLowerCase()) : [];
+        if (readBy.includes(myEmail)) return false;
+
+        const mentions = Array.isArray(node.description_mentions)
+            ? node.description_mentions.map(x => String(x).toLowerCase())
+            : extractMentionedEmailsFromText(node.description || '');
+
+        return mentions.includes('*') || mentions.includes(myEmail);
+    }
+
+    function collectUnreadMentionsRecursive(nodes, parentPath, rootTodo, out) {
+        if (!Array.isArray(nodes)) return;
+        nodes.forEach(node => {
+            if (!node) return;
+            const currentPath = [...parentPath, node.id];
+            const topTodo = rootTodo || node;
+            const isSub = currentPath.length > 1;
+
+            if (isDescriptionUnreadMentionForCurrentUser(node)) {
+                out.push({
+                    uid: `desc-${node.id}-${node.description_updated_at || ''}`,
+                    kind: 'description',
+                    isSubtask: isSub,
+                    path: currentPath,
+                    rootTodo: topTodo,
+                    node,
+                    author: node.description_author || node.created_by || 'Comissió',
+                    author_email: node.description_author_email || node.created_by_email || '',
+                    text: node.description || '',
+                    created_at: node.description_updated_at || node.created_at || ''
+                });
+            }
+
+            if (Array.isArray(node.comments)) {
+                node.comments.forEach(com => {
+                    if (isCommentUnreadMentionForCurrentUser(com)) {
+                        out.push({
+                            uid: `com-${com.id}`,
+                            kind: 'comment',
+                            isSubtask: isSub,
+                            commentId: com.id,
+                            path: currentPath,
+                            rootTodo: topTodo,
+                            node,
+                            author: com.author || 'Comissió',
+                            author_email: com.author_email || '',
+                            text: com.text || '',
+                            created_at: com.created_at || ''
+                        });
+                    }
+                });
+            }
+
+            if (Array.isArray(node.subtasks) && node.subtasks.length > 0) {
+                collectUnreadMentionsRecursive(node.subtasks, currentPath, topTodo, out);
+            }
+        });
+    }
+
+    function renderOverviewMentionsInbox() {
+        const inboxEl = document.getElementById('ov-mentions-inbox');
+        const sbBadge = document.getElementById('sidebar-mentions-badge');
+        if (!currentUser || !currentUser.email) {
+            if (inboxEl) inboxEl.style.display = 'none';
+            if (sbBadge) sbBadge.style.display = 'none';
+            return;
+        }
+
+        const unreadItems = [];
+        collectUnreadMentionsRecursive(ovTodos, [], null, unreadItems);
+        unreadItems.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+
+        // Live toast if a brand new mention arrived after initial load
+        const currentIds = new Set(unreadItems.map(x => x.uid));
+        if (kbInitialMentionsSeeded) {
+            unreadItems.forEach(item => {
+                if (!kbKnownUnreadMentionIds.has(item.uid)) {
+                    showAdminToast(`💬 ${item.author || 'Un company'} t'ha citat a «${item.node.title}»`);
+                }
+            });
+        }
+        kbKnownUnreadMentionIds = currentIds;
+        kbInitialMentionsSeeded = true;
+
+        if (sbBadge) {
+            if (unreadItems.length > 0) {
+                sbBadge.style.display = 'inline-flex';
+                sbBadge.textContent = `@${unreadItems.length}`;
+            } else {
+                sbBadge.style.display = 'none';
+            }
+        }
+
+        if (!inboxEl) return;
+        if (unreadItems.length === 0) {
+            inboxEl.style.display = 'none';
+            inboxEl.innerHTML = '';
+            return;
+        }
+
+        inboxEl.style.display = 'block';
+        const titleTxt = unreadItems.length === 1
+            ? 'Tens 1 menció pendent en Tasques'
+            : `Tens ${unreadItems.length} mencions pendents en Tasques`;
+
+        inboxEl.innerHTML = `
+            <div class="ov-mentions-head">
+                <div class="ov-mentions-title">
+                    <span class="ov-mentions-dot"></span>
+                    <span>${titleTxt}</span>
+                </div>
+                ${unreadItems.length > 1 ? `<button type="button" class="ov-icon-pill" id="ov-btn-read-all-mentions" style="font-size:0.73rem;padding:0.25rem 0.7rem;">Marcar totes com a llegides</button>` : ''}
+            </div>
+            <div class="ov-mentions-list">
+                ${unreadItems.map((item, idx) => {
+                    const authorUser = ovAdminUsers.find(u => (u.email || '').toLowerCase() === (item.author_email || '').toLowerCase()) || { display_name: item.author || 'Comissió' };
+                    const dt = item.created_at ? new Date(item.created_at) : null;
+                    const timeStr = (dt && !isNaN(dt.getTime()))
+                        ? dt.toLocaleDateString('ca-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+                        : '';
+                    const whereTxt = item.kind === 'description'
+                        ? (item.isSubtask ? 'en la descripció de la subtasca' : 'en la descripció de')
+                        : (item.isSubtask ? 'en la subtasca' : 'en');
+                    const pathAttr = window.db.escapeHTML(JSON.stringify(item.path));
+                    return `
+                        <div class="ov-mention-item" data-mention-idx="${idx}">
+                            <div class="ov-mention-left" data-open-mention-path="${pathAttr}">
+                                ${buildUserAvatarChipHtml(authorUser, 30)}
+                                <div class="ov-mention-body">
+                                    <div class="ov-mention-headline">
+                                        <strong>${window.db.escapeHTML(item.author || 'Comissió')}</strong> t'ha citat ${whereTxt} <strong>«${window.db.escapeHTML(item.node.title)}»</strong>
+                                        ${timeStr ? `<span style="color:#9ca3af;font-size:0.72rem;margin-left:0.35rem;">· ${window.db.escapeHTML(timeStr)}</span>` : ''}
+                                    </div>
+                                    <div class="ov-mention-snippet">${formatCommentWithMentionChips(item.text || '')}</div>
+                                </div>
+                            </div>
+                            <div class="ov-mention-actions">
+                                <button type="button" class="kb-btn-outline btn-open-mention-task" data-open-mention-path="${pathAttr}" style="height:30px;padding:0 0.65rem !important;font-size:0.74rem !important;">Obrir →</button>
+                                <button type="button" class="kb-btn-outline btn-dismiss-mention" data-mention-idx="${idx}" style="height:30px;padding:0 0.55rem !important;font-size:0.74rem !important;" title="Marcar com a llegit">✓</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('')}
+            </div>
+        `;
+
+        const markMentionItemRead = async (item) => {
+            if (!item || !currentUser || !currentUser.email) return;
+            const myEmail = currentUser.email.toLowerCase();
+            const mutator = (list) => {
+                const { node } = findNodeAndChainByPath(list, item.path);
+                if (!node) return list;
+                if (item.kind === 'description') {
+                    if (!Array.isArray(node.description_read_by)) node.description_read_by = [];
+                    if (!node.description_read_by.map(x => String(x).toLowerCase()).includes(myEmail)) {
+                        node.description_read_by.push(myEmail);
+                    }
+                } else if (item.commentId && Array.isArray(node.comments)) {
+                    const c = node.comments.find(y => y.id === item.commentId);
+                    if (c) {
+                        if (!Array.isArray(c.read_by)) c.read_by = [];
+                        if (!c.read_by.map(x => String(x).toLowerCase()).includes(myEmail)) {
+                            c.read_by.push(myEmail);
+                        }
+                    }
+                }
+                return list;
+            };
+            mutator(ovTodos);
+            syncRenderAllTaskViews();
+            ovTodos = await window.db.updateAdminTodos(mutator);
+            syncRenderAllTaskViews();
+        };
+
+        inboxEl.querySelectorAll('[data-open-mention-path]').forEach(el => {
+            el.addEventListener('click', () => {
+                try {
+                    const pathArr = JSON.parse(el.getAttribute('data-open-mention-path'));
+                    if (Array.isArray(pathArr) && pathArr.length > 0) {
+                        switchAdminTab('tab-tasks');
+                        setTimeout(() => openKanbanTaskByPath(pathArr), 50);
+                    }
+                } catch (e) {}
+            });
+        });
+
+        inboxEl.querySelectorAll('.btn-dismiss-mention').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const idx = parseInt(btn.getAttribute('data-mention-idx'), 10);
+                if (unreadItems[idx]) markMentionItemRead(unreadItems[idx]);
+            });
+        });
+
+        const btnReadAll = document.getElementById('ov-btn-read-all-mentions');
+        if (btnReadAll) {
+            btnReadAll.addEventListener('click', async () => {
+                const myEmail = currentUser.email.toLowerCase();
+                const markAllNode = (nodes) => {
+                    if (!Array.isArray(nodes)) return;
+                    nodes.forEach(n => {
+                        if (isDescriptionUnreadMentionForCurrentUser(n)) {
+                            if (!Array.isArray(n.description_read_by)) n.description_read_by = [];
+                            if (!n.description_read_by.map(x => String(x).toLowerCase()).includes(myEmail)) {
+                                n.description_read_by.push(myEmail);
+                            }
+                        }
+                        if (Array.isArray(n.comments)) {
+                            n.comments.forEach(c => {
+                                if (isCommentUnreadMentionForCurrentUser(c)) {
+                                    if (!Array.isArray(c.read_by)) c.read_by = [];
+                                    if (!c.read_by.map(x => String(x).toLowerCase()).includes(myEmail)) {
+                                        c.read_by.push(myEmail);
+                                    }
+                                }
+                            });
+                        }
+                        if (Array.isArray(n.subtasks)) markAllNode(n.subtasks);
+                    });
+                };
+                const mutator = (list) => { markAllNode(list); return list; };
+                mutator(ovTodos);
+                syncRenderAllTaskViews();
+                ovTodos = await window.db.updateAdminTodos(mutator);
+                syncRenderAllTaskViews();
+            });
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // File Attachments Helpers & Asana Pop-up Navigation (Tasks + Subtasks)
+    // -------------------------------------------------------------------------
+    function formatAttachmentSize(bytes) {
+        const b = Number(bytes) || 0;
+        if (b <= 0) return '';
+        if (b < 1024) return `${b} B`;
+        if (b < 1024 * 1024) return `${Math.round(b / 1024)} KB`;
+        return `${(b / (1024 * 1024)).toFixed(1)} MB`;
+    }
+
+    function isAttachmentImage(att) {
+        if (!att) return false;
+        const tp = (att.type || '').toLowerCase();
+        if (tp.startsWith('image/')) return true;
+        const nm = (att.name || att.url || '').toLowerCase();
+        return /\.(jpe?g|png|webp|gif|svg)(\?|$)/.test(nm);
+    }
+
+    function getAttachmentExtInfo(att) {
+        const nm = (att && att.name ? att.name : '').toLowerCase();
+        const ext = nm.includes('.') ? nm.split('.').pop().slice(0, 4).toUpperCase() : 'DOC';
+        let cls = '';
+        if (ext === 'PDF') cls = 'is-pdf';
+        else if (['XLS', 'XLSX', 'CSV'].includes(ext)) cls = 'is-sheet';
+        return { ext, cls };
+    }
+
+    function buildAttachmentsGridHtml(attachments, removeAttrName = '') {
+        if (!Array.isArray(attachments) || attachments.length === 0) return '';
+        return attachments.map(att => {
+            const safeUrl = window.db.escapeHTML(att.url || '#');
+            const safeName = window.db.escapeHTML(att.name || 'Arxiu adjunt');
+            const sizeStr = formatAttachmentSize(att.size);
+            const isImg = isAttachmentImage(att);
+            const { ext, cls } = getAttachmentExtInfo(att);
+            const previewHtml = isImg
+                ? `<img src="${safeUrl}" alt="${safeName}" class="kb-att-thumb">`
+                : `<span class="kb-att-ext-badge ${cls}">${window.db.escapeHTML(ext)}</span>`;
+
+            return `
+                <div class="kb-att-card">
+                    <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" download="${safeName}" class="kb-att-link" title="Obrir o descarregar ${safeName}">
+                        ${previewHtml}
+                        <div class="kb-att-info">
+                            <div class="kb-att-name">${safeName}</div>
+                            ${sizeStr ? `<div class="kb-att-size">${window.db.escapeHTML(sizeStr)}</div>` : ''}
+                        </div>
+                    </a>
+                    ${removeAttrName ? `<button type="button" class="ov-todo-del" ${removeAttrName}="${window.db.escapeHTML(att.id)}" title="Eliminar adjunt">&times;</button>` : ''}
+                </div>
+            `;
+        }).join('');
+    }
+
+    function renderDescriptionAttachmentsList() {
+        const container = document.getElementById('kb-desc-attachments-list');
+        if (!container) return;
+        container.innerHTML = buildAttachmentsGridHtml(kbModalAttachments, 'data-del-desc-att');
+        container.querySelectorAll('[data-del-desc-att]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const aid = btn.getAttribute('data-del-desc-att');
+                kbModalAttachments = kbModalAttachments.filter(a => a.id !== aid);
+                renderDescriptionAttachmentsList();
+                persistOpenAsanaTaskIfEditing();
+            });
+        });
+    }
+
+    function renderDescriptionMentionsBar() {
+        const bar = document.getElementById('kb-desc-mentions-bar');
+        const descEl = document.getElementById('kb-task-desc');
+        if (!bar || !descEl) return;
+        const emails = extractMentionedEmailsFromText(descEl.value || '');
+        if (emails.length === 0) {
+            bar.style.display = 'none';
+            bar.innerHTML = '';
+            return;
+        }
+        const myEmail = (currentUser && currentUser.email ? currentUser.email : '').toLowerCase();
+        const chips = emails.map(em => {
+            if (em === '*') return `<span class="kb-mention-chip is-me">@Tots</span>`;
+            const u = ovAdminUsers.find(x => (x.email || '').toLowerCase() === em);
+            const nm = u ? (u.display_name || em.split('@')[0]) : em;
+            return `<span class="kb-mention-chip ${em === myEmail ? 'is-me' : ''}">@${window.db.escapeHTML(nm)}</span>`;
+        }).join(' ');
+        bar.style.display = 'flex';
+        bar.innerHTML = `<span>Citats a la descripció:</span> ${chips}`;
+    }
+
+    function renderPendingCommentFiles() {
+        const wrap = document.getElementById('kb-comment-pending-files');
+        if (!wrap) return;
+        if (kbPendingCommentAttachments.length === 0) {
+            wrap.style.display = 'none';
+            wrap.innerHTML = '';
+            return;
+        }
+        wrap.style.display = 'flex';
+        wrap.innerHTML = kbPendingCommentAttachments.map(att => `
+            <span class="kb-pending-chip">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>
+                <span>${window.db.escapeHTML(att.name)}</span>
+                <button type="button" class="ov-todo-del" data-del-pending-att="${window.db.escapeHTML(att.id)}" style="width:16px;height:16px;min-width:16px;font-size:0.85rem;">&times;</button>
+            </span>
+        `).join('');
+
+        wrap.querySelectorAll('[data-del-pending-att]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const aid = btn.getAttribute('data-del-pending-att');
+                kbPendingCommentAttachments = kbPendingCommentAttachments.filter(a => a.id !== aid);
+                renderPendingCommentFiles();
+            });
+        });
+    }
+
+    function renderAsanaSubtaskBreadcrumb() {
+        const bcEl = document.getElementById('asana-subtask-breadcrumb');
+        if (!bcEl) return;
+        if (!Array.isArray(kbModalPath) || kbModalPath.length <= 1) {
+            bcEl.style.display = 'none';
+            bcEl.innerHTML = '';
+            return;
+        }
+        const { chain } = findNodeAndChainByPath(ovTodos, kbModalPath);
+        if (chain.length <= 1) {
+            bcEl.style.display = 'none';
+            return;
+        }
+        const parentNode = chain[chain.length - 2];
+        const parentPath = kbModalPath.slice(0, -1);
+
+        bcEl.style.display = 'flex';
+        bcEl.innerHTML = `
+            <button type="button" class="asana-bc-back-btn" id="asana-btn-go-parent" title="Tornar a ${window.db.escapeHTML(parentNode.title || 'Tasca pare')}">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                <span>${window.db.escapeHTML(parentNode.title || 'Tasca principal')}</span>
+            </button>
+            <span>/</span>
+            <span class="asana-bc-sub-badge">Subtasca</span>
+        `;
+
+        const backBtn = document.getElementById('asana-btn-go-parent');
+        if (backBtn) {
+            backBtn.addEventListener('click', async () => {
+                await persistOpenAsanaTaskIfEditing();
+                openKanbanTaskByPath(parentPath);
+            });
+        }
+    }
+
+    function showAsanaSavedPulse() {
+        const el = document.getElementById('asana-save-status');
+        if (!el) return;
+        el.textContent = '✓ Guardat';
+        clearTimeout(el._fadeTimer);
+        el._fadeTimer = setTimeout(() => {
+            el.textContent = '';
+        }, 1800);
+    }
+
+    function autoResizeAsanaTitle() {
+        const titleEl = document.getElementById('kb-task-title');
+        if (!titleEl) return;
+        titleEl.style.height = 'auto';
+        titleEl.style.height = `${Math.max(36, titleEl.scrollHeight)}px`;
+    }
+
+    function updateAsanaStatusAndCompleteUI(statusVal) {
+        const st = statusVal || 'todo';
+        const hiddenSt = document.getElementById('kb-task-status');
+        const dot = document.getElementById('kb-modal-status-dot');
+        const lbl = document.getElementById('kb-modal-status-label');
+        const compBtn = document.getElementById('asana-complete-btn');
+        const compLbl = document.getElementById('asana-complete-label');
+
+        if (hiddenSt) hiddenSt.value = st;
+        if (dot) dot.className = `kb-status-dot is-${st}`;
+        const colObj = KANBAN_COLUMNS.find(c => c.id === st);
+        if (lbl) lbl.textContent = colObj ? colObj.label : 'Per fer';
+
+        const isDone = (st === 'done');
+        if (compBtn) compBtn.classList.toggle('is-completed', isDone);
+        if (compLbl) compLbl.textContent = isDone ? 'Completada' : 'Marcar com a completada';
+    }
+
+    function updateAsanaDueUI(dateStr, isDone = false) {
+        const hiddenDue = document.getElementById('kb-task-due');
+        const lbl = document.getElementById('kb-modal-due-label');
+        const iconCircle = document.getElementById('kb-modal-due-icon');
+        const clearBtn = document.getElementById('kb-modal-due-clear');
+
+        if (hiddenDue) hiddenDue.value = dateStr || '';
+        if (lbl) lbl.textContent = formatTodoHumanDate(dateStr);
+        if (clearBtn) clearBtn.style.display = dateStr ? 'inline-flex' : 'none';
+
+        if (iconCircle) {
+            iconCircle.classList.remove('has-date', 'is-overdue');
+            if (dateStr) {
+                const today = getMadridTodayStr();
+                if (!isDone && dateStr < today) {
+                    iconCircle.classList.add('is-overdue');
+                } else {
+                    iconCircle.classList.add('has-date');
+                }
+            }
+        }
+    }
+
     function populateModalAssigneeButton(selectedEmailRaw) {
         const hiddenInput = document.getElementById('kb-task-assignee');
         const btnContent = document.getElementById('kb-modal-assignee-content');
@@ -5341,19 +6241,88 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (!matched) {
             hiddenInput.value = '';
-            btnContent.innerHTML = `${buildUserAvatarChipHtml(null, 20)}<span class="ov-assignee-trigger-text">Tots (Comissió)</span>`;
+            btnContent.innerHTML = `${buildUserAvatarChipHtml(null, 24)}<span class="ov-assignee-trigger-text">Tots (Comissió)</span>`;
         } else {
             hiddenInput.value = matched.email;
             const nm = (matched.display_name || matched.email.split('@')[0] || 'Usuari').trim();
             const isMe = currentEmail && (matched.email || '').toLowerCase() === currentEmail;
-            btnContent.innerHTML = `${buildUserAvatarChipHtml(matched, 20)}<span class="ov-assignee-trigger-text">${window.db.escapeHTML(nm)}${isMe ? ' <span class="ov-me-muted">(Tu)</span>' : ''}</span>`;
+            btnContent.innerHTML = `${buildUserAvatarChipHtml(matched, 24)}<span class="ov-assignee-trigger-text">${window.db.escapeHTML(nm)}${isMe ? ' <span class="ov-me-muted">(Tu)</span>' : ''}</span>`;
         }
     }
 
-    function updateModalStatusDot(statusVal) {
-        const dot = document.getElementById('kb-modal-status-dot');
-        if (!dot) return;
-        dot.className = `kb-status-dot is-${statusVal || 'todo'}`;
+    async function persistOpenAsanaTaskIfEditing() {
+        if (!Array.isArray(kbModalPath) || kbModalPath.length === 0) return;
+
+        const title = (document.getElementById('kb-task-title')?.value || '').trim();
+        if (!title) return;
+
+        const status = document.getElementById('kb-task-status')?.value || 'todo';
+        const project = (document.getElementById('kb-task-project')?.value || '').trim() || 'General';
+        const due_date = document.getElementById('kb-task-due')?.value || '';
+        const description = (document.getElementById('kb-task-desc')?.value || '').trim();
+        const selectedEmail = (document.getElementById('kb-task-assignee')?.value || '').trim().toLowerCase();
+        const matchedUser = selectedEmail
+            ? ovAdminUsers.find(u => (u.email || '').toLowerCase() === selectedEmail)
+            : null;
+
+        const myProfile = currentUser ? getProfile(currentUser) : { name: 'Comissió' };
+        const myEmail = (currentUser && currentUser.email) ? currentUser.email.toLowerCase() : '';
+        const newDescMentions = extractMentionedEmailsFromText(description);
+
+        const pathCopy = [...kbModalPath];
+        const isRoot = pathCopy.length === 1;
+        const tagsCopy = [...kbModalSelectedTags];
+        const attachmentsCopy = JSON.parse(JSON.stringify(kbModalAttachments));
+        const subtasksCopy = JSON.parse(JSON.stringify(kbModalSubtasks));
+        const commentsCopy = JSON.parse(JSON.stringify(kbModalComments));
+
+        const applyEdit = (list) => {
+            const { node: target } = findNodeAndChainByPath(list, pathCopy);
+            if (target) {
+                const descChanged = (target.description || '') !== description;
+                const prevMentions = Array.isArray(target.description_mentions) ? target.description_mentions.map(x => String(x).toLowerCase()) : [];
+                const prevReadBy = Array.isArray(target.description_read_by) ? target.description_read_by.map(x => String(x).toLowerCase()) : [];
+
+                target.title = title;
+                target.status = status;
+                target.done = (status === 'done');
+                if (isRoot) target.project = project;
+                target.due_date = due_date;
+                target.description = description;
+                target.description_mentions = newDescMentions;
+                if (descChanged) {
+                    target.description_author = myProfile.name || 'Comissió';
+                    target.description_author_email = myEmail;
+                    target.description_updated_at = new Date().toISOString();
+                    // Keep read state only for users who were already mentioned previously, plus the author
+                    const keptReads = prevReadBy.filter(em => prevMentions.includes(em));
+                    if (myEmail && !keptReads.includes(myEmail)) keptReads.push(myEmail);
+                    target.description_read_by = keptReads;
+                }
+                target.assignee = matchedUser ? matchedUser.display_name : 'Tots';
+                target.assignee_email = matchedUser ? matchedUser.email : '';
+                target.assignee_id = matchedUser ? matchedUser.id : '';
+                target.tags = tagsCopy;
+                target.attachments = attachmentsCopy;
+                target.subtasks = subtasksCopy;
+                target.comments = commentsCopy;
+            }
+            return list;
+        };
+
+        applyEdit(ovTodos);
+        syncRenderAllTaskViews();
+        ovTodos = await window.db.updateAdminTodos(applyEdit);
+        syncRenderAllTaskViews();
+        showAsanaSavedPulse();
+    }
+
+    function scheduleAsanaAutoSave() {
+        if (!Array.isArray(kbModalPath) || kbModalPath.length === 0) return;
+        clearTimeout(asanaAutoSaveTimer);
+        asanaAutoSaveTimer = setTimeout(() => {
+            persistOpenAsanaTaskIfEditing();
+        }, 450);
     }
 
     function renderModalTagsSelector() {
@@ -5379,6 +6348,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     kbModalSelectedTags.push(tg);
                 }
                 renderModalTagsSelector();
+                persistOpenAsanaTaskIfEditing();
             });
         });
     }
@@ -5398,41 +6368,79 @@ document.addEventListener('DOMContentLoaded', () => {
                 : (st === 'in_review' ? 80 : (st === 'in_progress' ? 50 : 0)));
 
         if (fillEl) fillEl.style.width = `${pct}%`;
-        if (lblEl) lblEl.textContent = `${pct}%`;
+        if (lblEl) lblEl.textContent = kbModalSubtasks.length > 0
+            ? `${kbModalSubtasks.filter(s => s.done).length}/${kbModalSubtasks.length} · ${pct}%`
+            : `${pct}%`;
 
         if (kbModalSubtasks.length === 0) {
-            listEl.innerHTML = `<div style="font-size: 0.77rem; color: #9ca3af; padding: 0.2rem 0;">Cap subtasca definida encara.</div>`;
+            listEl.innerHTML = '';
             return;
         }
 
         const checkSvg = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+        const canDrillIntoSubtask = Array.isArray(kbModalPath) && kbModalPath.length > 0;
 
-        listEl.innerHTML = kbModalSubtasks.map(sub => `
-            <div class="kb-modal-subtask-item">
-                <button type="button" class="ov-check-btn ${sub.done ? 'is-done' : ''}" data-sub-id="${window.db.escapeHTML(sub.id)}" style="width:18px;height:18px;min-width:18px;">
-                    ${checkSvg}
-                </button>
-                <span class="${sub.done ? 'is-done' : ''}">${window.db.escapeHTML(sub.title)}</span>
-                <button type="button" class="ov-todo-del" data-del-sub="${window.db.escapeHTML(sub.id)}" title="Eliminar subtasca">&times;</button>
-            </div>
-        `).join('');
+        listEl.innerHTML = kbModalSubtasks.map(sub => {
+            const subAssignee = resolveTodoAssignee(sub);
+            const subDue = formatTodoShortDate(sub.due_date);
+            const subComCount = Array.isArray(sub.comments) ? sub.comments.length : 0;
+            const subAttCount = (Array.isArray(sub.attachments) ? sub.attachments.length : 0)
+                + (Array.isArray(sub.comments) ? sub.comments.reduce((acc, c) => acc + (Array.isArray(c.attachments) ? c.attachments.length : 0), 0) : 0);
+
+            return `
+                <div class="asana-subtask-row">
+                    <button type="button" class="ov-check-btn ${sub.done ? 'is-done' : ''}" data-sub-id="${window.db.escapeHTML(sub.id)}" style="width:18px;height:18px;min-width:18px;">
+                        ${checkSvg}
+                    </button>
+                    <div class="asana-subtask-open-area" data-open-sub-id="${window.db.escapeHTML(sub.id)}" title="${canDrillIntoSubtask ? 'Obrir fitxa de la subtasca (descripció, comentaris, adjunts...)' : 'Guarda primer la tasca per entrar a la subtasca'}">
+                        <span class="asana-subtask-title ${sub.done ? 'is-done' : ''}">${window.db.escapeHTML(sub.title)}</span>
+                        <div class="asana-subtask-meta">
+                            ${!subAssignee.isShared ? buildUserAvatarChipHtml(subAssignee.user, 18) : ''}
+                            ${subDue ? `<span class="ov-todo-due" style="font-size:0.62rem;padding:1px 5px;">${window.db.escapeHTML(subDue)}</span>` : ''}
+                            ${subAttCount > 0 ? `<span style="font-size:0.7rem;color:#71717a;">📎 ${subAttCount}</span>` : ''}
+                            ${subComCount > 0 ? `<span style="font-size:0.7rem;color:#71717a;">💬 ${subComCount}</span>` : ''}
+                            ${canDrillIntoSubtask ? `<span class="asana-subtask-open-pill">Obrir ›</span>` : ''}
+                        </div>
+                    </div>
+                    <button type="button" class="ov-todo-del" data-del-sub="${window.db.escapeHTML(sub.id)}" title="Eliminar subtasca">&times;</button>
+                </div>
+            `;
+        }).join('');
 
         listEl.querySelectorAll('[data-sub-id]').forEach(btn => {
-            btn.addEventListener('click', () => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
                 const sid = btn.getAttribute('data-sub-id');
                 const found = kbModalSubtasks.find(s => s.id === sid);
                 if (found) {
                     found.done = !found.done;
+                    found.status = found.done ? 'done' : 'todo';
                     renderModalSubtasksList();
+                    persistOpenAsanaTaskIfEditing();
                 }
             });
         });
 
+        listEl.querySelectorAll('[data-open-sub-id]').forEach(area => {
+            area.addEventListener('click', async () => {
+                const sid = area.getAttribute('data-open-sub-id');
+                if (!sid) return;
+                if (!canDrillIntoSubtask) {
+                    showAdminToast('Prem primer «Crear tasca» per poder entrar a les subtasques');
+                    return;
+                }
+                await persistOpenAsanaTaskIfEditing();
+                openKanbanTaskByPath([...kbModalPath, sid]);
+            });
+        });
+
         listEl.querySelectorAll('[data-del-sub]').forEach(btn => {
-            btn.addEventListener('click', () => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
                 const sid = btn.getAttribute('data-del-sub');
                 kbModalSubtasks = kbModalSubtasks.filter(s => s.id !== sid);
                 renderModalSubtasksList();
+                persistOpenAsanaTaskIfEditing();
             });
         });
     }
@@ -5445,7 +6453,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (countEl) countEl.textContent = String(kbModalComments.length);
 
         if (kbModalComments.length === 0) {
-            listEl.innerHTML = `<div style="font-size: 0.77rem; color: #9ca3af; padding: 0.2rem 0;">Cap comentari en aquesta tasca.</div>`;
+            listEl.innerHTML = `<div style="font-size: 0.78rem; color: #9ca3af; padding: 0.15rem 0;">Encara no hi ha comentaris. Escriu a sota, adjunta arxius o usa <strong>@nom</strong> per avisar un company.</div>`;
             return;
         }
 
@@ -5454,16 +6462,24 @@ document.addEventListener('DOMContentLoaded', () => {
             const dateTxt = (dt && !isNaN(dt.getTime()))
                 ? dt.toLocaleDateString('ca-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
                 : '';
+            const authorUser = ovAdminUsers.find(u => (u.email || '').toLowerCase() === (c.author_email || '').toLowerCase()) || { display_name: c.author || 'Comissió' };
+            const comAttsHtml = Array.isArray(c.attachments) && c.attachments.length > 0
+                ? `<div class="kb-attachments-grid" style="margin-top:0.5rem;">${buildAttachmentsGridHtml(c.attachments)}</div>`
+                : '';
             return `
-                <div class="kb-modal-comment-item">
-                    <div class="kb-modal-comment-meta">
-                        <strong>${window.db.escapeHTML(c.author || 'Comissió')}</strong>
-                        <div style="display:inline-flex;align-items:center;gap:0.4rem;">
-                            <span>${window.db.escapeHTML(dateTxt)}</span>
-                            <button type="button" class="ov-todo-del" data-del-com="${window.db.escapeHTML(c.id)}" style="width:18px;height:18px;min-width:18px;font-size:0.9rem;" title="Eliminar comentari">&times;</button>
+                <div class="asana-comment-card">
+                    ${buildUserAvatarChipHtml(authorUser, 28)}
+                    <div class="asana-comment-bubble">
+                        <div class="asana-comment-head">
+                            <strong>${window.db.escapeHTML(c.author || 'Comissió')}</strong>
+                            <div style="display:inline-flex;align-items:center;gap:0.4rem;">
+                                <span>${window.db.escapeHTML(dateTxt)}</span>
+                                <button type="button" class="ov-todo-del" data-del-com="${window.db.escapeHTML(c.id)}" style="width:18px;height:18px;min-width:18px;font-size:0.9rem;" title="Eliminar comentari">&times;</button>
+                            </div>
                         </div>
+                        ${c.text ? `<div class="asana-comment-text">${formatCommentWithMentionChips(c.text)}</div>` : ''}
+                        ${comAttsHtml}
                     </div>
-                    <div style="color:#27272a;line-height:1.4;word-break:break-word;">${window.db.escapeHTML(c.text || '')}</div>
                 </div>
             `;
         }).join('');
@@ -5473,66 +6489,243 @@ document.addEventListener('DOMContentLoaded', () => {
                 const cid = btn.getAttribute('data-del-com');
                 kbModalComments = kbModalComments.filter(c => c.id !== cid);
                 renderModalCommentsList();
+                persistOpenAsanaTaskIfEditing();
             });
         });
     }
 
-    function openKanbanTaskModal(todoId = null, defaultStatus = 'todo') {
+    function closeAsanaDrawer() {
+        clearTimeout(asanaAutoSaveTimer);
+        closeBentoAssigneeMenu();
+        closeBentoDatePicker();
+        const mentionMenu = document.getElementById('kb-mention-menu');
+        const descMentionMenu = document.getElementById('kb-desc-mention-menu');
+        if (mentionMenu) mentionMenu.style.display = 'none';
+        if (descMentionMenu) descMentionMenu.style.display = 'none';
+        const drawerBackdrop = document.getElementById('modal-kanban-task');
+        if (drawerBackdrop && drawerBackdrop.classList.contains('active')) {
+            persistOpenAsanaTaskIfEditing();
+            drawerBackdrop.classList.remove('active');
+            drawerBackdrop.setAttribute('aria-hidden', 'true');
+            kbModalPath = [];
+        }
+    }
+
+    async function openKanbanTaskByPath(pathIds, defaultStatus = 'todo') {
         const modal = document.getElementById('modal-kanban-task');
         const form = document.getElementById('form-kanban-task');
         if (!modal || !form) return;
 
+        normalizeTodoListInPlace(ovTodos);
         closeBentoAssigneeMenu();
-        form.reset();
+        closeBentoDatePicker();
+        const mentionMenu = document.getElementById('kb-mention-menu');
+        const descMentionMenu = document.getElementById('kb-desc-mention-menu');
+        if (mentionMenu) mentionMenu.style.display = 'none';
+        if (descMentionMenu) descMentionMenu.style.display = 'none';
+        const saveStat = document.getElementById('asana-save-status');
+        if (saveStat) saveStat.textContent = '';
 
-        const existing = todoId ? ovTodos.find(t => t.id === todoId) : null;
-        const heading = document.getElementById('kb-modal-heading');
+        kbPendingCommentAttachments = [];
+        renderPendingCommentFiles();
+
+        const validPath = Array.isArray(pathIds) && pathIds.length > 0 ? pathIds : [];
+        const { node: existing, chain } = validPath.length > 0 ? findNodeAndChainByPath(ovTodos, validPath) : { node: null, chain: [] };
+
         const delBtn = document.getElementById('kb-modal-delete-btn');
+        const createBar = document.getElementById('asana-create-bar');
+        const createdMetaEl = document.getElementById('asana-created-meta');
+        const myAvatarEl = document.getElementById('asana-comment-my-avatar');
         const idEl = document.getElementById('kb-task-id');
         const titleEl = document.getElementById('kb-task-title');
-        const statusEl = document.getElementById('kb-task-status');
         const projEl = document.getElementById('kb-task-project');
-        const dueEl = document.getElementById('kb-task-due');
         const descEl = document.getElementById('kb-task-desc');
+        const comInp = document.getElementById('kb-modal-comment-input');
+        if (comInp) comInp.value = '';
+
+        if (myAvatarEl) {
+            const meObj = currentUser
+                ? (ovAdminUsers.find(u => (u.email || '').toLowerCase() === (currentUser.email || '').toLowerCase()) || { display_name: getProfile(currentUser).name, avatar_url: getProfile(currentUser).avatarUrl })
+                : null;
+            myAvatarEl.innerHTML = buildUserAvatarChipHtml(meObj, 28);
+        }
 
         if (existing) {
+            kbModalPath = [...validPath];
+            const isSubtask = kbModalPath.length > 1;
+            const rootTask = chain[0] || existing;
+
+            // Auto-mark unread @mentions (both description and comments) on this node as read for the logged-in user
+            if (currentUser && currentUser.email) {
+                const myEmail = currentUser.email.toLowerCase();
+                let markedAny = false;
+                if (isDescriptionUnreadMentionForCurrentUser(existing)) {
+                    if (!Array.isArray(existing.description_read_by)) existing.description_read_by = [];
+                    existing.description_read_by.push(myEmail);
+                    markedAny = true;
+                }
+                if (Array.isArray(existing.comments)) {
+                    existing.comments.forEach(c => {
+                        if (isCommentUnreadMentionForCurrentUser(c)) {
+                            if (!Array.isArray(c.read_by)) c.read_by = [];
+                            c.read_by.push(myEmail);
+                            markedAny = true;
+                        }
+                    });
+                }
+                if (markedAny) {
+                    const targetPathCopy = [...kbModalPath];
+                    window.db.updateAdminTodos(list => {
+                        const { node: target } = findNodeAndChainByPath(list, targetPathCopy);
+                        if (target) {
+                            if (isDescriptionUnreadMentionForCurrentUser(target)) {
+                                if (!Array.isArray(target.description_read_by)) target.description_read_by = [];
+                                target.description_read_by.push(myEmail);
+                            }
+                            if (Array.isArray(target.comments)) {
+                                target.comments.forEach(c => {
+                                    if (isCommentUnreadMentionForCurrentUser(c)) {
+                                        if (!Array.isArray(c.read_by)) c.read_by = [];
+                                        c.read_by.push(myEmail);
+                                    }
+                                });
+                            }
+                        }
+                        return list;
+                    }).then(updated => {
+                        ovTodos = updated;
+                        renderOverviewMentionsInbox();
+                    }).catch(() => {});
+                    renderOverviewMentionsInbox();
+                }
+            }
+
             const st = getTodoNormalizedStatus(existing);
             const assigneeMeta = resolveTodoAssignee(existing);
             idEl.value = existing.id;
-            if (heading) heading.textContent = 'Editar tasca';
             if (delBtn) delBtn.style.display = 'inline-flex';
+            if (createBar) createBar.style.display = 'none';
             titleEl.value = existing.title || '';
-            statusEl.value = st;
-            projEl.value = existing.project || 'General';
-            dueEl.value = existing.due_date || '';
+            projEl.value = isSubtask ? (rootTask.project || 'General') : (existing.project || 'General');
+            projEl.disabled = isSubtask;
             descEl.value = existing.description || '';
             populateModalAssigneeButton(assigneeMeta.user ? assigneeMeta.user.email : '');
+            updateAsanaStatusAndCompleteUI(st);
+            updateAsanaDueUI(existing.due_date || '', st === 'done');
             kbModalSelectedTags = Array.isArray(existing.tags) ? [...existing.tags] : [];
+            kbModalAttachments = Array.isArray(existing.attachments) ? JSON.parse(JSON.stringify(existing.attachments)) : [];
             kbModalSubtasks = Array.isArray(existing.subtasks) ? JSON.parse(JSON.stringify(existing.subtasks)) : [];
             kbModalComments = Array.isArray(existing.comments) ? JSON.parse(JSON.stringify(existing.comments)) : [];
-            updateModalStatusDot(st);
+
+            if (createdMetaEl) {
+                const cDate = existing.created_at ? new Date(existing.created_at) : null;
+                const cDateStr = (cDate && !isNaN(cDate.getTime()))
+                    ? cDate.toLocaleDateString('ca-ES', { day: 'numeric', month: 'short', year: 'numeric' })
+                    : '';
+                const labelKind = isSubtask ? 'subtasca' : 'tasca';
+                const creatorTxt = existing.created_by ? `${window.db.escapeHTML(existing.created_by)} ha creat aquesta ${labelKind}` : `Fitxa de ${labelKind} registrada`;
+                createdMetaEl.innerHTML = `${creatorTxt}${cDateStr ? ` · ${window.db.escapeHTML(cDateStr)}` : ''}`;
+            }
         } else {
+            kbModalPath = [];
             idEl.value = '';
-            if (heading) heading.textContent = 'Nova tasca';
             if (delBtn) delBtn.style.display = 'none';
+            if (createBar) createBar.style.display = 'flex';
             titleEl.value = '';
-            statusEl.value = defaultStatus || 'todo';
             projEl.value = 'General';
-            dueEl.value = '';
+            projEl.disabled = false;
             descEl.value = '';
             populateModalAssigneeButton('');
+            updateAsanaStatusAndCompleteUI(defaultStatus || 'todo');
+            updateAsanaDueUI('', false);
             kbModalSelectedTags = [];
+            kbModalAttachments = [];
             kbModalSubtasks = [];
             kbModalComments = [];
-            updateModalStatusDot(defaultStatus || 'todo');
+            if (createdMetaEl) createdMetaEl.textContent = 'Nova tasca en creació';
         }
 
+        renderAsanaSubtaskBreadcrumb();
         renderModalTagsSelector();
+        renderDescriptionMentionsBar();
+        renderDescriptionAttachmentsList();
         renderModalSubtasksList();
         renderModalCommentsList();
 
         modal.classList.add('active');
-        setTimeout(() => { if (titleEl) titleEl.focus(); }, 60);
+        modal.setAttribute('aria-hidden', 'false');
+        const scrollArea = modal.querySelector('.asana-drawer-scroll');
+        if (scrollArea) scrollArea.scrollTop = 0;
+
+        setTimeout(() => {
+            autoResizeAsanaTitle();
+            if (!existing && titleEl) titleEl.focus();
+        }, 60);
+    }
+
+    async function openKanbanTaskModal(todoId = null, defaultStatus = 'todo') {
+        if (!todoId) {
+            return openKanbanTaskByPath([], defaultStatus);
+        }
+        return openKanbanTaskByPath([todoId], defaultStatus);
+    }
+
+    function openBentoStatusMenu(anchorBtn, currentStatus, onSelect) {
+        if (!anchorBtn) return;
+        if (ovActiveDropdownAnchor === anchorBtn) {
+            closeBentoAssigneeMenu();
+            return;
+        }
+        closeBentoAssigneeMenu();
+        closeBentoDatePicker();
+
+        let menu = document.getElementById('ov-bento-dropdown');
+        if (!menu) {
+            menu = document.createElement('div');
+            menu.id = 'ov-bento-dropdown';
+            menu.className = 'ov-bento-dropdown';
+            document.body.appendChild(menu);
+        }
+
+        const checkIcon = `<svg class="ov-bento-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+
+        menu.innerHTML = `
+            <div class="ov-bento-dropdown-header">Columna / Estat</div>
+            <div class="ov-bento-dropdown-list">
+                ${KANBAN_COLUMNS.map(col => {
+                    const sel = col.id === currentStatus;
+                    return `
+                        <button type="button" class="ov-bento-option ${sel ? 'is-selected' : ''}" data-status-opt="${col.id}">
+                            <span class="ov-bento-option-left">
+                                <span class="kb-status-dot is-${col.id}"></span>
+                                <span class="ov-bento-option-label">${window.db.escapeHTML(col.label)}</span>
+                            </span>
+                            ${sel ? checkIcon : ''}
+                        </button>
+                    `;
+                }).join('')}
+            </div>
+        `;
+
+        menu.querySelectorAll('[data-status-opt]').forEach(btn => {
+            btn.addEventListener('click', (ev) => {
+                ev.stopPropagation();
+                const chosen = btn.getAttribute('data-status-opt') || 'todo';
+                closeBentoAssigneeMenu();
+                if (typeof onSelect === 'function') onSelect(chosen);
+            });
+        });
+
+        ovActiveDropdownAnchor = anchorBtn;
+        anchorBtn.classList.add('is-open');
+        menu.style.visibility = 'hidden';
+        menu.classList.add('open');
+
+        const rect = anchorBtn.getBoundingClientRect();
+        menu.style.width = '205px';
+        menu.style.left = `${Math.max(12, Math.min(rect.left, window.innerWidth - 217))}px`;
+        menu.style.top = `${Math.round(rect.bottom + 6)}px`;
+        menu.style.visibility = '';
     }
 
     function openKanbanMemberFilterMenu(anchorBtn) {
@@ -5748,35 +6941,308 @@ document.addEventListener('DOMContentLoaded', () => {
             btnNewTask.addEventListener('click', () => openKanbanTaskModal(null, 'todo'));
         }
 
-        // Modal controls
-        const statusSel = document.getElementById('kb-task-status');
-        if (statusSel) {
-            statusSel.addEventListener('change', () => {
-                updateModalStatusDot(statusSel.value);
+        // Asana Drawer Controls, Custom Date Picker, @Mentions & Auto-save
+        const drawerBackdrop = document.getElementById('modal-kanban-task');
+        const closeDrawerBtn = document.getElementById('asana-close-btn');
+        const cancelNewBtn = document.getElementById('asana-cancel-new-btn');
+        if (closeDrawerBtn) closeDrawerBtn.addEventListener('click', closeAsanaDrawer);
+        if (cancelNewBtn) cancelNewBtn.addEventListener('click', closeAsanaDrawer);
+        if (drawerBackdrop) {
+            drawerBackdrop.addEventListener('mousedown', (e) => {
+                if (e.target === drawerBackdrop) closeAsanaDrawer();
+            });
+        }
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                const bdp = document.getElementById('bento-datepicker');
+                const bdd = document.getElementById('ov-bento-dropdown');
+                const mMenu = document.getElementById('kb-mention-menu');
+                if (mMenu && mMenu.style.display !== 'none') {
+                    mMenu.style.display = 'none';
+                    return;
+                }
+                if ((bdp && bdp.classList.contains('open')) || (bdd && bdd.classList.contains('open'))) return;
+                if (drawerBackdrop && drawerBackdrop.classList.contains('active')) {
+                    closeAsanaDrawer();
+                }
+            }
+        });
+
+        // Asana top "Marcar com a completada" button
+        const completeBtn = document.getElementById('asana-complete-btn');
+        if (completeBtn) {
+            completeBtn.addEventListener('click', () => {
+                const statusEl = document.getElementById('kb-task-status');
+                const currentSt = statusEl ? statusEl.value : 'todo';
+                const nextSt = currentSt === 'done' ? 'todo' : 'done';
+                updateAsanaStatusAndCompleteUI(nextSt);
+                updateAsanaDueUI(document.getElementById('kb-task-due')?.value || '', nextSt === 'done');
                 renderModalSubtasksList();
+                persistOpenAsanaTaskIfEditing();
             });
         }
 
+        // Asana Status Pill dropdown
+        const statusBtn = document.getElementById('kb-modal-status-btn');
+        if (statusBtn) {
+            statusBtn.addEventListener('click', () => {
+                const currentSt = document.getElementById('kb-task-status')?.value || 'todo';
+                openBentoStatusMenu(statusBtn, currentSt, (chosenSt) => {
+                    updateAsanaStatusAndCompleteUI(chosenSt);
+                    updateAsanaDueUI(document.getElementById('kb-task-due')?.value || '', chosenSt === 'done');
+                    renderModalSubtasksList();
+                    persistOpenAsanaTaskIfEditing();
+                });
+            });
+        }
+
+        // Asana Due Date Custom Bento Calendar
+        const modalDueBtn = document.getElementById('kb-modal-due-btn');
+        const modalDueClear = document.getElementById('kb-modal-due-clear');
+        if (modalDueBtn) {
+            modalDueBtn.addEventListener('click', () => {
+                const curDue = document.getElementById('kb-task-due')?.value || '';
+                openBentoDatePicker(modalDueBtn, curDue, (chosenDate) => {
+                    const isDone = (document.getElementById('kb-task-status')?.value === 'done');
+                    updateAsanaDueUI(chosenDate, isDone);
+                    persistOpenAsanaTaskIfEditing();
+                });
+            });
+        }
+        if (modalDueClear) {
+            modalDueClear.addEventListener('click', (e) => {
+                e.stopPropagation();
+                updateAsanaDueUI('', false);
+                persistOpenAsanaTaskIfEditing();
+            });
+        }
+
+        // Asana Assignee Picker
         const modalAssigneeBtn = document.getElementById('kb-modal-assignee-btn');
         const modalAssigneeInput = document.getElementById('kb-task-assignee');
         if (modalAssigneeBtn && modalAssigneeInput) {
             modalAssigneeBtn.addEventListener('click', () => {
                 openBentoAssigneeMenu(modalAssigneeBtn, modalAssigneeInput.value, (chosenEmail) => {
                     populateModalAssigneeButton(chosenEmail);
+                    persistOpenAsanaTaskIfEditing();
                 });
             });
         }
 
-        // Add subtask inside modal
+        // Reusable @mention autocomplete binder for both Description & Comment textareas
+        const attachMentionAutocomplete = (textareaEl, menuEl, triggerBtnEl, onAfterChange) => {
+            if (!textareaEl || !menuEl) return;
+            let localCandidates = [];
+            let localActiveIdx = 0;
+
+            const insertHandle = (handleStr) => {
+                const val = textareaEl.value;
+                const caret = textareaEl.selectionStart || val.length;
+                const before = val.slice(0, caret);
+                const after = val.slice(caret);
+                const replacedBefore = before.replace(/(^|\s)@([^\s@]*)$/, `$1@${handleStr} `);
+                textareaEl.value = replacedBefore + after;
+                const newPos = replacedBefore.length;
+                textareaEl.focus();
+                textareaEl.setSelectionRange(newPos, newPos);
+                menuEl.style.display = 'none';
+                if (typeof onAfterChange === 'function') onAfterChange();
+            };
+
+            const refreshMenu = () => {
+                const caret = textareaEl.selectionStart || 0;
+                const before = textareaEl.value.slice(0, caret);
+                const match = before.match(/(?:^|\s)@([^\s@]*)$/);
+                if (!match) {
+                    menuEl.style.display = 'none';
+                    return;
+                }
+                const q = stripAccentsLower(match[1] || '');
+                localCandidates = getMentionableUsersList().filter(c =>
+                    !q || stripAccentsLower(c.handle).includes(q) || stripAccentsLower(c.label).includes(q) || stripAccentsLower(c.email).includes(q)
+                );
+                if (localCandidates.length === 0) {
+                    menuEl.style.display = 'none';
+                    return;
+                }
+                if (localActiveIdx >= localCandidates.length) localActiveIdx = 0;
+
+                menuEl.innerHTML = `
+                    <div class="ov-bento-dropdown-header">Citar membre (@)</div>
+                    ${localCandidates.map((c, idx) => `
+                        <button type="button" class="kb-mention-option ${idx === localActiveIdx ? 'is-active' : ''}" data-mention-handle="${window.db.escapeHTML(c.handle)}">
+                            ${buildUserAvatarChipHtml(c.user, 22)}
+                            <span>@${window.db.escapeHTML(c.handle)}</span>
+                            <span style="color:#8e8e98;font-weight:500;font-size:0.74rem;margin-left:auto;">${window.db.escapeHTML(c.label)}</span>
+                        </button>
+                    `).join('')}
+                `;
+                menuEl.style.display = 'block';
+
+                menuEl.querySelectorAll('[data-mention-handle]').forEach(opt => {
+                    opt.addEventListener('mousedown', (ev) => {
+                        ev.preventDefault();
+                        insertHandle(opt.getAttribute('data-mention-handle'));
+                    });
+                });
+            };
+
+            if (triggerBtnEl) {
+                triggerBtnEl.addEventListener('click', () => {
+                    const cur = textareaEl.value;
+                    const needsSpace = cur.length > 0 && !/\s$/.test(cur);
+                    textareaEl.value = cur + (needsSpace ? ' @' : '@');
+                    textareaEl.focus();
+                    textareaEl.setSelectionRange(textareaEl.value.length, textareaEl.value.length);
+                    localActiveIdx = 0;
+                    refreshMenu();
+                });
+            }
+
+            textareaEl.addEventListener('input', refreshMenu);
+            textareaEl.addEventListener('click', refreshMenu);
+            textareaEl.addEventListener('blur', () => {
+                setTimeout(() => { menuEl.style.display = 'none'; }, 150);
+            });
+            textareaEl.addEventListener('keydown', (e) => {
+                if (menuEl.style.display !== 'none' && localCandidates.length > 0) {
+                    if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        localActiveIdx = (localActiveIdx + 1) % localCandidates.length;
+                        refreshMenu();
+                        return;
+                    }
+                    if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        localActiveIdx = (localActiveIdx - 1 + localCandidates.length) % localCandidates.length;
+                        refreshMenu();
+                        return;
+                    }
+                    if (e.key === 'Enter' || e.key === 'Tab') {
+                        e.preventDefault();
+                        e.stopImmediatePropagation();
+                        const chosen = localCandidates[localActiveIdx];
+                        if (chosen) insertHandle(chosen.handle);
+                    }
+                }
+            });
+        };
+
+        // Title, Project & Description live auto-save + Description @mentions + Description File Attachments
+        const titleField = document.getElementById('kb-task-title');
+        const projField = document.getElementById('kb-task-project');
+        const descField = document.getElementById('kb-task-desc');
+        const descMentionMenu = document.getElementById('kb-desc-mention-menu');
+        const descAtBtn = document.getElementById('kb-btn-desc-at');
+        const btnAttachDesc = document.getElementById('kb-btn-attach-desc');
+        const lblAttachDesc = document.getElementById('kb-btn-attach-desc-label');
+        const fileInputDesc = document.getElementById('kb-file-desc');
+
+        if (titleField) {
+            titleField.addEventListener('input', () => {
+                autoResizeAsanaTitle();
+                scheduleAsanaAutoSave();
+            });
+            titleField.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (!Array.isArray(kbModalPath) || kbModalPath.length === 0) {
+                        document.getElementById('kb-modal-save-btn')?.click();
+                    } else {
+                        titleField.blur();
+                        persistOpenAsanaTaskIfEditing();
+                    }
+                }
+            });
+        }
+        if (projField) projField.addEventListener('input', scheduleAsanaAutoSave);
+
+        if (descField) {
+            attachMentionAutocomplete(descField, descMentionMenu, descAtBtn, () => {
+                renderDescriptionMentionsBar();
+                scheduleAsanaAutoSave();
+            });
+            descField.addEventListener('input', () => {
+                renderDescriptionMentionsBar();
+                scheduleAsanaAutoSave();
+            });
+
+            // Support pasting screenshots/images directly into Description
+            descField.addEventListener('paste', async (e) => {
+                const items = e.clipboardData && e.clipboardData.items ? Array.from(e.clipboardData.items) : [];
+                const imgItems = items.filter(it => it.type && it.type.startsWith('image/'));
+                if (imgItems.length === 0) return;
+                for (const it of imgItems) {
+                    const file = it.getAsFile();
+                    if (!file) continue;
+                    try {
+                        if (lblAttachDesc) lblAttachDesc.textContent = 'Pujant...';
+                        const uploaded = await window.db.uploadTaskAttachment(file);
+                        kbModalAttachments.push(uploaded);
+                        renderDescriptionAttachmentsList();
+                        await persistOpenAsanaTaskIfEditing();
+                    } catch (err) {
+                        showAdminToast(err.message || 'Error pujant imatge', 'error');
+                    } finally {
+                        if (lblAttachDesc) lblAttachDesc.textContent = 'Adjuntar arxiu';
+                    }
+                }
+            });
+        }
+
+        if (btnAttachDesc && fileInputDesc) {
+            btnAttachDesc.addEventListener('click', () => fileInputDesc.click());
+            fileInputDesc.addEventListener('change', async () => {
+                const files = fileInputDesc.files ? Array.from(fileInputDesc.files) : [];
+                if (files.length === 0) return;
+                btnAttachDesc.disabled = true;
+                if (lblAttachDesc) lblAttachDesc.textContent = 'Pujant...';
+                try {
+                    for (const f of files) {
+                        const uploaded = await window.db.uploadTaskAttachment(f);
+                        kbModalAttachments.push(uploaded);
+                    }
+                    renderDescriptionAttachmentsList();
+                    await persistOpenAsanaTaskIfEditing();
+                    showAdminToast('📎 Arxiu adjuntat a la descripció');
+                } catch (err) {
+                    showAdminToast(err.message || 'Error en adjuntar arxiu', 'error');
+                } finally {
+                    fileInputDesc.value = '';
+                    btnAttachDesc.disabled = false;
+                    if (lblAttachDesc) lblAttachDesc.textContent = 'Adjuntar arxiu';
+                }
+            });
+        }
+
+        // Add subtask inside Asana pop-up (rich subtask structure)
         const subInput = document.getElementById('kb-modal-subtask-input');
         const subAddBtn = document.getElementById('kb-modal-subtask-add-btn');
         const addModalSubtask = () => {
             if (!subInput) return;
             const txt = subInput.value.trim();
             if (!txt) return;
-            kbModalSubtasks.push({ id: 'sub-' + Date.now() + '-' + Math.floor(Math.random() * 100), title: txt, done: false });
+            const creatorProf = currentUser ? getProfile(currentUser) : { name: 'Admin' };
+            kbModalSubtasks.push({
+                id: 'sub-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+                title: txt,
+                status: 'todo',
+                done: false,
+                description: '',
+                due_date: '',
+                assignee: 'Tots',
+                assignee_email: '',
+                assignee_id: '',
+                attachments: [],
+                subtasks: [],
+                comments: [],
+                created_by: creatorProf.name || 'Comissió',
+                created_by_email: (currentUser && currentUser.email) ? currentUser.email : '',
+                created_at: new Date().toISOString()
+            });
             subInput.value = '';
             renderModalSubtasksList();
+            persistOpenAsanaTaskIfEditing();
         };
         if (subAddBtn) subAddBtn.addEventListener('click', addModalSubtask);
         if (subInput) {
@@ -5788,134 +7254,198 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
-        // Add comment inside modal
+        // Add comment with @mentions autocomplete + File Attachments inside Asana pop-up
         const comInput = document.getElementById('kb-modal-comment-input');
         const comAddBtn = document.getElementById('kb-modal-comment-add-btn');
-        const addModalComment = () => {
+        const insertAtBtn = document.getElementById('kb-btn-insert-at');
+        const mentionMenu = document.getElementById('kb-mention-menu');
+        const btnAttachCom = document.getElementById('kb-btn-attach-comment');
+        const lblAttachCom = document.getElementById('kb-btn-attach-comment-label');
+        const fileInputCom = document.getElementById('kb-file-comment');
+
+        if (comInput && mentionMenu) {
+            attachMentionAutocomplete(comInput, mentionMenu, insertAtBtn, null);
+        }
+
+        if (btnAttachCom && fileInputCom) {
+            btnAttachCom.addEventListener('click', () => fileInputCom.click());
+            fileInputCom.addEventListener('change', async () => {
+                const files = fileInputCom.files ? Array.from(fileInputCom.files) : [];
+                if (files.length === 0) return;
+                btnAttachCom.disabled = true;
+                if (lblAttachCom) lblAttachCom.textContent = 'Pujant...';
+                try {
+                    for (const f of files) {
+                        const uploaded = await window.db.uploadTaskAttachment(f);
+                        kbPendingCommentAttachments.push(uploaded);
+                    }
+                    renderPendingCommentFiles();
+                } catch (err) {
+                    showAdminToast(err.message || 'Error en adjuntar arxiu', 'error');
+                } finally {
+                    fileInputCom.value = '';
+                    btnAttachCom.disabled = false;
+                    if (lblAttachCom) lblAttachCom.textContent = 'Adjuntar';
+                }
+            });
+        }
+
+        const addModalComment = async () => {
             if (!comInput) return;
             const txt = comInput.value.trim();
-            if (!txt) return;
+            if (!txt && kbPendingCommentAttachments.length === 0) return;
             const prof = currentUser ? getProfile(currentUser) : { name: 'Admin' };
+            const myEmail = (currentUser && currentUser.email) ? currentUser.email.toLowerCase() : '';
+            const mentions = extractMentionedEmailsFromText(txt);
+
             kbModalComments.push({
                 id: 'com-' + Date.now(),
                 author: prof.name || 'Comissió',
-                author_email: (currentUser && currentUser.email) ? currentUser.email : '',
+                author_email: myEmail,
                 text: txt,
+                attachments: JSON.parse(JSON.stringify(kbPendingCommentAttachments)),
+                mentions,
+                read_by: myEmail ? [myEmail] : [],
                 created_at: new Date().toISOString()
             });
             comInput.value = '';
+            kbPendingCommentAttachments = [];
+            renderPendingCommentFiles();
+            if (mentionMenu) mentionMenu.style.display = 'none';
             renderModalCommentsList();
+
+            const scrollBox = document.querySelector('#modal-kanban-task .asana-drawer-scroll');
+            if (scrollBox) scrollBox.scrollTop = scrollBox.scrollHeight;
+
+            await persistOpenAsanaTaskIfEditing();
+            if (mentions.length > 0) {
+                showAdminToast('💬 Comentari publicat i avís enviat als citats');
+            }
         };
+
         if (comAddBtn) comAddBtn.addEventListener('click', addModalComment);
         if (comInput) {
             comInput.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter') {
+                if (mentionMenu && mentionMenu.style.display !== 'none') return;
+                if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
                     addModalComment();
                 }
             });
         }
 
-        // Delete button inside modal
+        // Delete button inside Asana pop-up (handles both root task & nested subtask!)
         const modalDelBtn = document.getElementById('kb-modal-delete-btn');
         if (modalDelBtn) {
             modalDelBtn.addEventListener('click', async () => {
-                const id = document.getElementById('kb-task-id').value;
-                if (!id) return;
-                if (!confirm('Segur que vols eliminar aquesta tasca?')) return;
-                if (typeof closeModal === 'function') closeModal('modal-kanban-task');
-                ovTodos = ovTodos.filter(t => t.id !== id);
-                syncRenderAllTaskViews();
-                ovTodos = await window.db.updateAdminTodos(list => list.filter(t => t.id !== id));
-                syncRenderAllTaskViews();
-                showAdminToast('Tasca eliminada');
-            });
-        }
+                if (!Array.isArray(kbModalPath) || kbModalPath.length === 0) return;
+                const isSub = kbModalPath.length > 1;
+                if (!confirm(isSub ? 'Segur que vols eliminar aquesta subtasca?' : 'Segur que vols eliminar aquesta tasca?')) return;
 
-        // Save Task Modal form
-        const modalForm = document.getElementById('form-kanban-task');
-        if (modalForm) {
-            modalForm.addEventListener('submit', async (e) => {
-                e.preventDefault();
-                // Commit any typed but unsubmitted subtask/comment text automatically so user doesn't lose input
-                if (subInput && subInput.value.trim()) addModalSubtask();
-                if (comInput && comInput.value.trim()) addModalComment();
-
-                const id = (document.getElementById('kb-task-id').value || '').trim();
-                const title = (document.getElementById('kb-task-title').value || '').trim();
-                if (!title) return;
-
-                const status = document.getElementById('kb-task-status').value || 'todo';
-                const project = (document.getElementById('kb-task-project').value || '').trim() || 'General';
-                const due_date = document.getElementById('kb-task-due').value || '';
-                const description = (document.getElementById('kb-task-desc').value || '').trim();
-                const selectedEmail = (document.getElementById('kb-task-assignee').value || '').trim().toLowerCase();
-                const matchedUser = selectedEmail
-                    ? ovAdminUsers.find(u => (u.email || '').toLowerCase() === selectedEmail)
-                    : null;
-                const creatorProfile = currentUser ? getProfile(currentUser) : { name: 'Admin' };
-
-                const tagsCopy = [...kbModalSelectedTags];
-                const subtasksCopy = JSON.parse(JSON.stringify(kbModalSubtasks));
-                const commentsCopy = JSON.parse(JSON.stringify(kbModalComments));
-
-                if (typeof closeModal === 'function') closeModal('modal-kanban-task');
-
-                if (id) {
-                    const applyEdit = (list) => {
-                        const target = list.find(t => t.id === id);
-                        if (target) {
-                            target.title = title;
-                            target.status = status;
-                            target.done = (status === 'done');
-                            target.project = project;
-                            target.due_date = due_date;
-                            target.description = description;
-                            target.assignee = matchedUser ? matchedUser.display_name : 'Tots';
-                            target.assignee_email = matchedUser ? matchedUser.email : '';
-                            target.assignee_id = matchedUser ? matchedUser.id : '';
-                            target.tags = tagsCopy;
-                            target.subtasks = subtasksCopy;
-                            target.comments = commentsCopy;
+                if (isSub) {
+                    const parentPath = kbModalPath.slice(0, -1);
+                    const subIdToDel = kbModalPath[kbModalPath.length - 1];
+                    const delMutator = (list) => {
+                        const { node: parentNode } = findNodeAndChainByPath(list, parentPath);
+                        if (parentNode && Array.isArray(parentNode.subtasks)) {
+                            parentNode.subtasks = parentNode.subtasks.filter(s => s.id !== subIdToDel);
                         }
                         return list;
                     };
-                    applyEdit(ovTodos);
+                    delMutator(ovTodos);
                     syncRenderAllTaskViews();
-                    ovTodos = await window.db.updateAdminTodos(applyEdit);
+                    ovTodos = await window.db.updateAdminTodos(delMutator);
                     syncRenderAllTaskViews();
-                    showAdminToast('✓ Tasca actualitzada', 'success', 3000);
+                    showAdminToast('Subtasca eliminada');
+                    openKanbanTaskByPath(parentPath);
                 } else {
-                    const newTodo = {
-                        id: 'todo-' + Date.now(),
-                        title,
-                        status,
-                        done: status === 'done',
-                        project,
-                        tags: tagsCopy,
-                        description,
-                        due_date,
-                        assignee: matchedUser ? matchedUser.display_name : 'Tots',
-                        assignee_email: matchedUser ? matchedUser.email : '',
-                        assignee_id: matchedUser ? matchedUser.id : '',
-                        created_by: creatorProfile.name || '',
-                        created_by_email: (currentUser && currentUser.email) ? currentUser.email : '',
-                        subtasks: subtasksCopy,
-                        comments: commentsCopy,
-                        order: -1,
-                        created_at: new Date().toISOString()
-                    };
-                    ovTodos = [newTodo, ...ovTodos];
+                    const rootId = kbModalPath[0];
+                    const drawer = document.getElementById('modal-kanban-task');
+                    if (drawer) drawer.classList.remove('active');
+                    kbModalPath = [];
+                    ovTodos = ovTodos.filter(t => t.id !== rootId);
                     syncRenderAllTaskViews();
-                    ovTodos = await window.db.updateAdminTodos(latest => {
-                        const filtered = latest.filter(t => t.id !== newTodo.id);
-                        return [newTodo, ...filtered];
-                    });
+                    ovTodos = await window.db.updateAdminTodos(list => list.filter(t => t.id !== rootId));
                     syncRenderAllTaskViews();
-                    showAdminToast('✓ Nova tasca creada', 'success', 3000);
+                    showAdminToast('Tasca eliminada');
                 }
             });
         }
+
+        // Create New Task button & form submit
+        const createBtn = document.getElementById('kb-modal-save-btn');
+        const modalForm = document.getElementById('form-kanban-task');
+        const handleCreateNewTask = async (e) => {
+            if (e) e.preventDefault();
+            if (Array.isArray(kbModalPath) && kbModalPath.length > 0) {
+                await persistOpenAsanaTaskIfEditing();
+                closeAsanaDrawer();
+                return;
+            }
+
+            if (subInput && subInput.value.trim()) addModalSubtask();
+            if (comInput && (comInput.value.trim() || kbPendingCommentAttachments.length > 0)) await addModalComment();
+
+            const title = (document.getElementById('kb-task-title').value || '').trim();
+            if (!title) {
+                document.getElementById('kb-task-title')?.focus();
+                return;
+            }
+
+            const status = document.getElementById('kb-task-status').value || 'todo';
+            const project = (document.getElementById('kb-task-project').value || '').trim() || 'General';
+            const due_date = document.getElementById('kb-task-due').value || '';
+            const description = (document.getElementById('kb-task-desc').value || '').trim();
+            const selectedEmail = (document.getElementById('kb-task-assignee').value || '').trim().toLowerCase();
+            const matchedUser = selectedEmail
+                ? ovAdminUsers.find(u => (u.email || '').toLowerCase() === selectedEmail)
+                : null;
+            const creatorProfile = currentUser ? getProfile(currentUser) : { name: 'Admin' };
+            const myEmail = (currentUser && currentUser.email) ? currentUser.email.toLowerCase() : '';
+            const descMentions = extractMentionedEmailsFromText(description);
+
+            const newTodo = {
+                id: 'todo-' + Date.now(),
+                title,
+                status,
+                done: status === 'done',
+                project,
+                tags: [...kbModalSelectedTags],
+                description,
+                description_mentions: descMentions,
+                description_read_by: myEmail ? [myEmail] : [],
+                description_author: creatorProfile.name || 'Comissió',
+                description_author_email: myEmail,
+                description_updated_at: new Date().toISOString(),
+                attachments: JSON.parse(JSON.stringify(kbModalAttachments)),
+                due_date,
+                assignee: matchedUser ? matchedUser.display_name : 'Tots',
+                assignee_email: matchedUser ? matchedUser.email : '',
+                assignee_id: matchedUser ? matchedUser.id : '',
+                created_by: creatorProfile.name || '',
+                created_by_email: myEmail,
+                subtasks: JSON.parse(JSON.stringify(kbModalSubtasks)),
+                comments: JSON.parse(JSON.stringify(kbModalComments)),
+                order: -1,
+                created_at: new Date().toISOString()
+            };
+
+            const drawer = document.getElementById('modal-kanban-task');
+            if (drawer) drawer.classList.remove('active');
+            kbModalPath = [];
+
+            ovTodos = [newTodo, ...ovTodos];
+            syncRenderAllTaskViews();
+            ovTodos = await window.db.updateAdminTodos(latest => {
+                const filtered = latest.filter(t => t.id !== newTodo.id);
+                return [newTodo, ...filtered];
+            });
+            syncRenderAllTaskViews();
+            showAdminToast('✓ Nova tasca creada', 'success', 3000);
+        };
+
+        if (createBtn) createBtn.addEventListener('click', handleCreateNewTask);
+        if (modalForm) modalForm.addEventListener('submit', handleCreateNewTask);
     }
 
     function getFilteredKanbanTodos() {
@@ -5973,6 +7503,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const subtasks = Array.isArray(todo.subtasks) ? todo.subtasks : [];
         const comments = Array.isArray(todo.comments) ? todo.comments : [];
+        const totalAtts = (Array.isArray(todo.attachments) ? todo.attachments.length : 0)
+            + comments.reduce((acc, c) => acc + (Array.isArray(c.attachments) ? c.attachments.length : 0), 0);
         const tags = Array.isArray(todo.tags) ? todo.tags : [];
         const pct = computeTodoProgress(todo);
         const dueInfo = computeDueBadgeInfo(todo.due_date, st === 'done');
@@ -6028,6 +7560,12 @@ document.addEventListener('DOMContentLoaded', () => {
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
                             <span>${comments.length}</span>
                         </span>
+                        ${totalAtts > 0 ? `
+                            <span class="kb-stat-item" title="Arxius adjunts">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>
+                                <span>${totalAtts}</span>
+                            </span>
+                        ` : ''}
                     </div>
                     ${dueInfo ? `
                         <span class="kb-due-chip ${dueInfo.cls}" title="Data límit: ${window.db.escapeHTML(todo.due_date || '')}">
