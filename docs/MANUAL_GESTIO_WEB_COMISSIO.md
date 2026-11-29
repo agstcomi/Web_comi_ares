@@ -114,9 +114,10 @@ Ací controleu tots els productes que apareixen a `/tenda/`:
 
 #### B) Llistat de Reserves Rebudes
 Mostra totes les comandes fetes pels usuaris juntament amb un resum superior (total de reserves, unitats/menús totals, pagades, pendents i recaptació):
-* **Filtre per producte**: desplegable superior per veure només les comandes d'una samarreta concreta o només els inscrits a un dinar.
-* **Validar pagament**: quan comproveu al banc (o en mà) que un client ha pagat, premeu el botó verd **«Validar»** de la seua fila. L'estat passarà a **Pagat** i el sistema li enviarà automàticament un correu electrònic confirmant que el pagament s'ha rebut correctament.
-* **Avís de Recollida**: quan tingueu la comanda llesta per repartir, podeu enviar el correu informatiu dels punts i horaris de recollida de manera individual (icona blava de paquet a la fila) o a tots els clients amb estat *Pagat* alhora amb el botó blau superior **«Notificar Recollida a Pagats»**.
+* **Cercador i filtres combinats**: podeu filtrar per **producte** (desplegable superior), per **estat** (*Tots*, *Pendents*, *Pagades*, *Cancel·lades*) i buscar instantàniament per **nom, correu, concepte o nota**.
+* **Accions en lot (selecció múltiple)**: marqueu les caselles de l'esquerra (o la casella superior per seleccionar totes les visibles) per **validar pagaments en bloc**, **cancel·lar** o **descarregar un CSV** només de les reserves seleccionades.
+* **Validar pagament**: quan comproveu al banc (o en mà) que un client ha pagat, premeu el botó verd **«Validar»** de la seua fila. L'estat es guarda primer a la base de dades i, un cop confirmat, el sistema li envia automàticament el correu electrònic de confirmació.
+* **Avís de Recollida**: quan tingueu la comanda llesta per repartir, podeu enviar el correu informatiu dels punts i horaris de recollida de manera individual (icona blava de paquet a la fila) o a tots els clients amb estat *Pagat* (respectant el filtre de producte actiu) amb el botó blau superior **«Notificar Recollida a Pagats»**.
 * **Descarregar CSV**: descarrega un fitxer compatible amb **Excel / Google Sheets** amb tots els noms, talles/menús, imports, estats i notes d'al·lèrgies, ideal per portar la llista impresa el dia de repartiment.
 
 #### C) Configuració d'Emails Automàtics (EmailJS)

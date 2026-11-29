@@ -7799,7 +7799,7 @@ body.admin-body.admin-logged-in {
    Mobile Card Layout for Admin Store Catalog (.admin-products-table)
    Eliminates 100% of horizontal scrolling on mobile screens
    ========================================================================== */
-@media (max-width: 768px) {
+@media (max-width: 1060px) {
     [data-tooltip]::after,
     [data-tooltip]::before {
         display: none !important;
@@ -10296,4 +10296,172 @@ html.admin-html .kb-mention-option.is-active {
 
 html.admin-html .kb-mention-option {
     color: var(--adm-text) !important;
+}
+
+/* ==========================================================================
+   P1 Admin Filter Toolbars, Bulk Action Bar & Bento Confirmation Modal
+   ========================================================================== */
+.admin-filter-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.15rem;
+}
+
+.admin-search-input-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 220px;
+    max-width: 420px;
+}
+
+.admin-search-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 15px;
+    height: 15px;
+    color: var(--adm-text-muted, #71717a);
+    pointer-events: none;
+}
+
+.admin-search-field {
+    width: 100%;
+    height: 38px;
+    padding: 0 0.9rem 0 2.2rem !important;
+    border-radius: 10px !important;
+    border: 1px solid var(--adm-border, #e4e4ec) !important;
+    background: var(--adm-surface-alt, #f8f8fb) !important;
+    color: var(--adm-text, #111111) !important;
+    font-size: 0.84rem !important;
+    transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.admin-search-field:focus {
+    border-color: var(--adm-text, #111111) !important;
+    background: var(--adm-surface, #ffffff) !important;
+    outline: none;
+}
+
+.admin-status-pills {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 11px;
+    background: var(--adm-surface-tile, #f4f4f7);
+    border: 1px solid var(--adm-border, #e4e4ec);
+    flex-wrap: wrap;
+}
+
+.admin-status-pill {
+    padding: 0.35rem 0.78rem !important;
+    border-radius: 8px !important;
+    border: 1px solid transparent !important;
+    background: transparent !important;
+    color: var(--adm-text-secondary, #52525b) !important;
+    font-size: 0.76rem !important;
+    font-weight: 700 !important;
+    text-transform: none !important;
+    letter-spacing: normal !important;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.admin-status-pill:hover {
+    color: var(--adm-text, #111111) !important;
+}
+
+.admin-status-pill.active {
+    background: var(--adm-inv-bg, #111111) !important;
+    color: var(--adm-inv-text, #ffffff) !important;
+    border-color: var(--adm-inv-bg, #111111) !important;
+}
+
+.admin-bulk-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    padding: 0.7rem 1rem;
+    margin-bottom: 1rem;
+    border-radius: 12px;
+    background: var(--adm-surface-tile, #f4f4f7);
+    border: 1px solid var(--adm-border-strong, #c4c4d0);
+}
+
+.admin-bulk-count {
+    font-size: 0.84rem;
+    font-weight: 800;
+    color: var(--adm-text, #111111);
+}
+
+.admin-bulk-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+/* Reusable Bento Confirmation Modal */
+.bento-confirm-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 100050;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.25rem;
+    background: rgba(10, 10, 16, 0.45);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.18s ease, visibility 0.18s ease;
+}
+
+.bento-confirm-backdrop.active {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+.bento-confirm-card {
+    width: min(430px, 100%);
+    background: var(--adm-surface, #ffffff);
+    border: 1px solid var(--adm-border, #e4e4ec);
+    border-radius: 20px;
+    padding: 1.5rem;
+    box-shadow: 0 24px 60px var(--adm-shadow-md, rgba(0, 0, 0, 0.2));
+    transform: translateY(8px) scale(0.98);
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.bento-confirm-backdrop.active .bento-confirm-card {
+    transform: translateY(0) scale(1);
+}
+
+.bento-confirm-title {
+    margin: 0 0 0.55rem 0;
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: var(--adm-text-heading, #111111);
+}
+
+.bento-confirm-msg {
+    margin: 0 0 1.35rem 0;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    color: var(--adm-text-secondary, #52525b);
+}
+
+.bento-confirm-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.6rem;
 }

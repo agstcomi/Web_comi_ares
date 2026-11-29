@@ -27,7 +27,7 @@
     ">
 
     <!-- Stylesheets -->
-    <link rel="stylesheet" href="../css/styles.css?v=1.43">
+    <link rel="stylesheet" href="../css/styles.css?v=1.44">
     
     <!-- Lucide Icons CDN (F10: versió anclada) -->
     <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
@@ -585,6 +585,19 @@
                             <i data-lucide="plus" style="width: 14px; height: 14px;"></i> Afegir Notícia
                         </button>
                     </div>
+
+                    <div class="admin-filter-toolbar">
+                        <div class="admin-search-input-wrap">
+                            <i data-lucide="search" class="admin-search-icon"></i>
+                            <input type="text" id="news-search-input" class="admin-search-field" placeholder="Cercar notícia per títol, slug o autor..." autocomplete="off">
+                        </div>
+                        <div class="admin-status-pills" id="news-status-filters" role="group" aria-label="Filtrar notícies per estat">
+                            <button type="button" class="admin-status-pill active" data-news-status="all">Totes</button>
+                            <button type="button" class="admin-status-pill" data-news-status="published">Publicades</button>
+                            <button type="button" class="admin-status-pill" data-news-status="scheduled">Programades</button>
+                            <button type="button" class="admin-status-pill" data-news-status="draft">Esborranys</button>
+                        </div>
+                    </div>
                     
                     <div style="overflow-x: auto;">
                         <table class="admin-table">
@@ -627,6 +640,15 @@
                         
                         <!-- Contingut Principal (Taula) -->
                         <div class="admin-events-content">
+                            <div class="admin-filter-toolbar" style="margin-bottom: 0.9rem;">
+                                <div class="admin-search-input-wrap">
+                                    <i data-lucide="search" class="admin-search-icon"></i>
+                                    <input type="text" id="events-search-input" class="admin-search-field" placeholder="Cercar acte per nom, localització o categoria..." autocomplete="off">
+                                </div>
+                                <button type="button" class="admin-status-pill" id="events-hide-past-toggle" aria-pressed="false" title="Ocultar actes de dates anteriors a hui">
+                                    Ocultar passats
+                                </button>
+                            </div>
                             <div class="admin-events-table-wrapper" style="overflow-x: auto;">
                                 <table class="admin-table admin-events-table">
                                     <thead>
@@ -675,7 +697,11 @@
                 <div class="admin-panel" id="tab-photos">
                     <div class="admin-actions" style="display: flex; gap: 1rem; align-items: center; justify-content: space-between; flex-wrap: wrap;">
                         <h3>Gestionar Galeria</h3>
-                        <div style="display: flex; gap: 1rem; align-items: center;">
+                        <div style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
+                            <div class="admin-search-input-wrap" style="min-width: 200px;">
+                                <i data-lucide="search" class="admin-search-icon"></i>
+                                <input type="text" id="photos-search-input" class="admin-search-field" placeholder="Cercar foto..." autocomplete="off" style="height: 38px;">
+                            </div>
                             <select id="admin-photo-filter" style="padding: 0.5rem 1rem; font-size: 0.8rem; height: 38px; border: 1px solid var(--border-color); background-color: var(--bg-primary); font-family: var(--font-heading); text-transform: uppercase; font-weight: 700; border-radius: 8px;">
                                 <option value="all">Totes les categories</option>
                             </select>
@@ -806,11 +832,44 @@
                     <!-- Status Banner -->
                     <div id="reservations-status-banner" style="display: none; padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1.5rem; font-size: 0.85rem; font-weight: 600;"></div>
 
+                    <!-- P1: Buscador, Filtres d'Estat i Barra d'Accions en Lot -->
+                    <div class="admin-filter-toolbar" id="reservations-filter-toolbar">
+                        <div class="admin-search-input-wrap">
+                            <i data-lucide="search" class="admin-search-icon"></i>
+                            <input type="text" id="reservations-search-input" class="admin-search-field" placeholder="Cercar per client, correu, concepte o nota..." autocomplete="off">
+                        </div>
+                        <div class="admin-status-pills" id="reservations-status-filters" role="group" aria-label="Filtrar reserves per estat">
+                            <button type="button" class="admin-status-pill active" data-res-status="all">Tots</button>
+                            <button type="button" class="admin-status-pill" data-res-status="pending">Pendents</button>
+                            <button type="button" class="admin-status-pill" data-res-status="paid">Pagades</button>
+                            <button type="button" class="admin-status-pill" data-res-status="cancelled">Cancel·lades</button>
+                        </div>
+                    </div>
+
+                    <div class="admin-bulk-bar" id="reservations-bulk-bar" style="display: none;">
+                        <span class="admin-bulk-count" id="reservations-bulk-count">0 seleccionades</span>
+                        <div class="admin-bulk-actions">
+                            <button type="button" class="btn btn-sm" id="btn-bulk-validate-res" style="background:#15803d;color:#fff;border-color:#15803d;">
+                                <i data-lucide="check-circle-2" style="width:14px;height:14px;"></i> Validar pagament
+                            </button>
+                            <button type="button" class="btn btn-sm btn-secondary" id="btn-bulk-cancel-res" style="color:#dc2626;border-color:#fca5a5;">
+                                <i data-lucide="x-circle" style="width:14px;height:14px;"></i> Cancel·lar
+                            </button>
+                            <button type="button" class="btn btn-sm btn-secondary" id="btn-bulk-csv-res">
+                                <i data-lucide="download" style="width:14px;height:14px;"></i> CSV selecció
+                            </button>
+                            <button type="button" class="btn btn-sm btn-secondary" id="btn-bulk-clear-res">Netejar</button>
+                        </div>
+                    </div>
+
                     <!-- Reservations Table -->
                     <div style="border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-primary); box-shadow: 0 2px 8px rgba(0,0,0,0.03); margin-bottom: 2rem; overflow-x: auto;">
                         <table class="admin-events-table" style="width: 100%; border-collapse: collapse; table-layout: auto;">
                             <thead>
                                 <tr>
+                                    <th style="padding: 0.75rem 0.5rem; width: 34px; text-align: center;">
+                                        <input type="checkbox" id="reservations-select-all" aria-label="Seleccionar totes les reserves visibles" style="width: 16px; height: 16px; cursor: pointer;">
+                                    </th>
                                     <th style="padding: 0.75rem 0.6rem;">Client</th>
                                     <th style="padding: 0.75rem 0.35rem; text-align: center; white-space: nowrap; width: 110px;">Talla / Menú</th>
                                     <th style="padding: 0.75rem 0.35rem; white-space: nowrap; width: 65px;">Import</th>
@@ -820,7 +879,7 @@
                                 </tr>
                             </thead>
                             <tbody id="reservations-tbody">
-                                <tr><td colspan="6" style="text-align: center; padding: 2rem; color: var(--text-muted);">Carregant reserves...</td></tr>
+                                <tr><td colspan="7" style="text-align: center; padding: 2rem; color: var(--text-muted);">Carregant reserves...</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -1661,7 +1720,7 @@
     <script src="/js/admin-theme.js?v=1.0" defer></script>
     <script src="/js/db.js?v=4.3" defer></script>
     <script src="/js/bento-datepicker.js?v=1.0" defer></script>
-    <script src="/admin/gestio.js?v=5.9" defer></script>
+    <script src="/admin/gestio.js?v=6.0" defer></script>
     <script>
         function openModal(id) {
             const el = document.getElementById(id);

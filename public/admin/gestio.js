@@ -117,8 +117,74 @@ document.addEventListener('DOMContentLoaded', () => {
         }, duration);
     }
 
+    // Reusable Bento Confirmation Dialog (replaces blocking window.confirm)
+    function confirmAdminAction({ title = 'Confirmar acció', message = '', confirmLabel = 'Confirmar', cancelLabel = 'Cancel·lar', danger = false } = {}) {
+        return new Promise((resolve) => {
+            let backdrop = document.getElementById('bento-confirm-backdrop');
+            if (!backdrop) {
+                backdrop = document.createElement('div');
+                backdrop.id = 'bento-confirm-backdrop';
+                backdrop.className = 'bento-confirm-backdrop';
+                backdrop.setAttribute('role', 'dialog');
+                backdrop.setAttribute('aria-modal', 'true');
+                document.body.appendChild(backdrop);
+            }
+
+            const esc = (s) => (window.db && window.db.escapeHTML) ? window.db.escapeHTML(String(s || '')) : String(s || '');
+            backdrop.innerHTML = `
+                <div class="bento-confirm-card">
+                    <h4 class="bento-confirm-title">${esc(title)}</h4>
+                    <p class="bento-confirm-msg">${esc(message).replace(/\n/g, '<br>')}</p>
+                    <div class="bento-confirm-actions">
+                        <button type="button" class="btn btn-sm btn-secondary bento-confirm-cancel">${esc(cancelLabel)}</button>
+                        <button type="button" class="btn btn-sm ${danger ? 'btn-danger' : ''} bento-confirm-ok">${esc(confirmLabel)}</button>
+                    </div>
+                </div>
+            `;
+
+            const cleanup = (result) => {
+                backdrop.classList.remove('active');
+                document.removeEventListener('keydown', onKey);
+                resolve(result);
+            };
+
+            const onKey = (ev) => {
+                if (ev.key === 'Escape') cleanup(false);
+            };
+
+            backdrop.querySelector('.bento-confirm-cancel').addEventListener('click', () => cleanup(false));
+            backdrop.querySelector('.bento-confirm-ok').addEventListener('click', () => cleanup(true));
+            backdrop.addEventListener('click', (ev) => {
+                if (ev.target === backdrop) cleanup(false);
+            }, { once: true });
+            document.addEventListener('keydown', onKey);
+
+            requestAnimationFrame(() => {
+                backdrop.classList.add('active');
+                const okBtn = backdrop.querySelector('.bento-confirm-ok');
+                if (okBtn) okBtn.focus();
+            });
+        });
+    }
+
     // 1. Authentication Check & Login Flow
+    let authStateListenerBound = false;
+    const loadedAdminTabs = new Set();
+
+    function bindSupabaseAuthListener() {
+        if (authStateListenerBound) return;
+        if (window.db && window.db.supabase && window.db.supabase.auth && typeof window.db.supabase.auth.onAuthStateChange === 'function') {
+            authStateListenerBound = true;
+            window.db.supabase.auth.onAuthStateChange((event) => {
+                if (event === 'SIGNED_OUT') {
+                    showLogin();
+                }
+            });
+        }
+    }
+
     async function checkAuthState() {
+        bindSupabaseAuthListener();
         const user = await window.db.getCurrentUser();
         if (user) {
             await showDashboard(user);
@@ -128,6 +194,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function showLogin() {
+        currentUser = null;
+        loadedAdminTabs.clear();
+        if (typeof ovTodosRealtimeChannel !== 'undefined' && ovTodosRealtimeChannel && window.db && window.db.supabase) {
+            try { window.db.supabase.removeChannel(ovTodosRealtimeChannel); } catch (_) {}
+            ovTodosRealtimeChannel = null;
+        }
         document.body.classList.remove('admin-logged-in');
         loginContainer.style.display = 'block';
         dashboardContainer.style.display = 'none';
@@ -242,21 +314,45 @@ document.addEventListener('DOMContentLoaded', () => {
             profilePreviewImg.src = profile.avatarUrl;
         }
 
-        // Load tables data
+        // P1 Lazy Loading: inicialitzar gestors lleugers i carregar NOMÉS la pestanya activa (evita ~18 SELECT * de cop)
         initOverviewDashboard();
         initKanbanWorkspace();
-        await loadOverviewDashboard();
-        loadNewsTable();
-        await loadEventsTable();
-        loadPhotosTable();
-        loadCategorySelects();
-        loadCategoryColorsForm();
-        await loadFaqsAdmin();
-        await loadCountdownAdmin();
-        await loadHomeAdmin();
-        await loadReservationsTab();
         initEmailJSConfig();
         initPickupBroadcastModal();
+        await ensureAdminTabLoaded(currentActiveAdminTab || 'tab-overview', true);
+    }
+
+    async function ensureAdminTabLoaded(targetTab, force = false) {
+        if (!currentUser) return;
+        if (!force && loadedAdminTabs.has(targetTab)) return;
+        loadedAdminTabs.add(targetTab);
+
+        if (targetTab === 'tab-overview') {
+            await loadOverviewDashboard();
+        } else if (targetTab === 'tab-tasks') {
+            initKanbanWorkspace();
+            renderKanbanWorkspace();
+            if (!ovCachedTodos || ovCachedTodos.length === 0) {
+                await loadOverviewDashboard();
+                renderKanbanWorkspace();
+            }
+        } else if (targetTab === 'tab-news') {
+            await loadNewsTable();
+        } else if (targetTab === 'tab-events') {
+            await loadEventsTable();
+            loadCategoryColorsForm();
+        } else if (targetTab === 'tab-photos') {
+            loadCategorySelects();
+            await loadPhotosTable();
+        } else if (targetTab === 'tab-faqs') {
+            await loadFaqsAdmin();
+        } else if (targetTab === 'tab-countdown') {
+            await loadCountdownAdmin();
+        } else if (targetTab === 'tab-home') {
+            await loadHomeAdmin();
+        } else if (targetTab === 'tab-camisetes') {
+            await loadReservationsTab();
+        }
     }
 
     function updateDbStatusBadge() {
@@ -376,12 +472,15 @@ document.addEventListener('DOMContentLoaded', () => {
         currentActiveAdminTab = targetTab;
 
         if (targetTab === 'tab-overview') {
-            loadOverviewDashboard();
+            ensureAdminTabLoaded('tab-overview', true);
         } else if (targetTab === 'tab-tasks') {
             initKanbanWorkspace();
             renderKanbanWorkspace();
+            ensureAdminTabLoaded('tab-tasks', false);
         } else if (targetTab === 'tab-camisetes') {
-            loadReservationsTab();
+            ensureAdminTabLoaded('tab-camisetes', true);
+        } else {
+            ensureAdminTabLoaded(targetTab, false);
         }
     }
 
@@ -584,20 +683,66 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // 3. Populate and Manage News Table
+    // 3. Populate and Manage News Table (P1: cercador + filtre d'estat + confirmació Bento)
+    let adminNewsCache = [];
+    let newsSearchQuery = '';
+    let newsStatusFilter = 'all';
+    let newsFiltersBound = false;
+
+    function bindNewsFiltersOnce() {
+        if (newsFiltersBound) return;
+        newsFiltersBound = true;
+        const searchEl = document.getElementById('news-search-input');
+        if (searchEl) {
+            searchEl.addEventListener('input', () => {
+                newsSearchQuery = searchEl.value.trim().toLowerCase();
+                renderNewsRows();
+            });
+        }
+        document.querySelectorAll('#news-status-filters .admin-status-pill').forEach(pill => {
+            pill.addEventListener('click', () => {
+                document.querySelectorAll('#news-status-filters .admin-status-pill').forEach(p => p.classList.remove('active'));
+                pill.classList.add('active');
+                newsStatusFilter = pill.getAttribute('data-news-status') || 'all';
+                renderNewsRows();
+            });
+        });
+    }
+
     async function loadNewsTable() {
+        bindNewsFiltersOnce();
         const tbody = document.getElementById('table-news-body');
         if (!tbody) return;
 
         tbody.innerHTML = '<tr><td colspan="4" style="text-align: center;">Carregant dades...</td></tr>';
-        const news = await window.db.getNews();
+        adminNewsCache = (await window.db.getNews()) || [];
+        renderNewsRows();
+    }
 
-        if (news.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="4" style="text-align: center;">No hi ha notícies guardades.</td></tr>';
+    function renderNewsRows() {
+        const tbody = document.getElementById('table-news-body');
+        if (!tbody) return;
+
+        const now = new Date();
+        const filtered = adminNewsCache.filter(item => {
+            const status = item.status || 'published';
+            const pubDateStr = item.published_at || item.created_at;
+            const isFuturePub = pubDateStr && !isNaN(new Date(pubDateStr).getTime()) && new Date(pubDateStr) > now;
+            const effectiveStatus = status === 'draft' ? 'draft' : ((status === 'scheduled' || isFuturePub) ? 'scheduled' : 'published');
+            if (newsStatusFilter !== 'all' && effectiveStatus !== newsStatusFilter) return false;
+            if (newsSearchQuery) {
+                const hay = `${item.title || ''} ${item.title_es || ''} ${item.slug || ''} ${item.author || ''}`.toLowerCase();
+                if (!hay.includes(newsSearchQuery)) return false;
+            }
+            return true;
+        });
+
+        if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">${adminNewsCache.length === 0 ? 'No hi ha notícies guardades.' : 'Cap notícia coincideix amb la cerca o filtre.'}</td></tr>`;
             return;
         }
 
-        tbody.innerHTML = news.map(item => {
+        tbody.innerHTML = filtered.map(item => {
             const imgUrl = (!item.image_url) 
                 ? 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&q=80&w=800'
                 : (item.image_url.startsWith('http') || item.image_url.startsWith('data:image') || item.image_url.startsWith('/'))
@@ -675,9 +820,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
         tbody.querySelectorAll('.btn-delete-news').forEach(btn => {
             btn.addEventListener('click', async () => {
-                if (confirm('Estàs segur que vols esborrar aquesta notícia?')) {
+                const ok = await confirmAdminAction({
+                    title: 'Esborrar notícia',
+                    message: 'Estàs segur que vols esborrar aquesta notícia? Aquesta acció no es pot desfer.',
+                    confirmLabel: 'Esborrar',
+                    danger: true
+                });
+                if (ok) {
                     const id = btn.getAttribute('data-id');
                     await window.db.deleteNews(id);
+                    showAdminToast('Notícia esborrada correctament.', 'success', 3500);
                     loadNewsTable();
                 }
             });
@@ -686,8 +838,34 @@ document.addEventListener('DOMContentLoaded', () => {
         if (window.lucide) window.lucide.createIcons();
     }
 
-    // 4. Populate and Manage Events Table
+    // 4. Populate and Manage Events Table (P1: cercador de text + toggle ocultar actes passats)
+    let eventsSearchQuery = '';
+    let eventsHidePast = false;
+    let eventsFiltersBound = false;
+
+    function bindEventsFiltersOnce() {
+        if (eventsFiltersBound) return;
+        eventsFiltersBound = true;
+        const searchEl = document.getElementById('events-search-input');
+        if (searchEl) {
+            searchEl.addEventListener('input', () => {
+                eventsSearchQuery = searchEl.value.trim().toLowerCase();
+                loadEventsTable();
+            });
+        }
+        const hidePastBtn = document.getElementById('events-hide-past-toggle');
+        if (hidePastBtn) {
+            hidePastBtn.addEventListener('click', () => {
+                eventsHidePast = !eventsHidePast;
+                hidePastBtn.classList.toggle('active', eventsHidePast);
+                hidePastBtn.setAttribute('aria-pressed', eventsHidePast ? 'true' : 'false');
+                loadEventsTable();
+            });
+        }
+    }
+
     async function loadEventsTable() {
+        bindEventsFiltersOnce();
         const tbody = document.getElementById('table-events-body');
         if (!tbody) return;
 
@@ -715,10 +893,18 @@ document.addEventListener('DOMContentLoaded', () => {
             clearBtn.style.display = selectedDate ? 'block' : 'none';
         }
 
-        // Filtrar els actes segons el dia seleccionat al calendari
-        const eventsToShow = selectedDate 
-            ? events.filter(e => e.date === selectedDate)
-            : events;
+        // Filtrar els actes segons dia seleccionat, text i ocultar passats
+        const todayStr = getMadridTodayStr();
+        let eventsToShow = selectedDate ? events.filter(e => e.date === selectedDate) : events;
+        if (eventsHidePast && !selectedDate) {
+            eventsToShow = eventsToShow.filter(e => (e.date || '') >= todayStr);
+        }
+        if (eventsSearchQuery) {
+            eventsToShow = eventsToShow.filter(e => {
+                const hay = `${e.title || ''} ${e.title_es || ''} ${e.location || ''} ${e.category || ''} ${e.description || ''}`.toLowerCase();
+                return hay.includes(eventsSearchQuery);
+            });
+        }
 
         // Renderitzar el calendari passant tots els actes per dibuixar els punts negres
         renderCalendarAdmin(events);
@@ -954,8 +1140,21 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // 5. Populate and Manage Photos Table
+    // 5. Populate and Manage Photos Table (P1: cercador de text + loading="lazy")
+    let photosSearchQuery = '';
+    let photosSearchBound = false;
+
     async function loadPhotosTable() {
+        if (!photosSearchBound) {
+            photosSearchBound = true;
+            const ps = document.getElementById('photos-search-input');
+            if (ps) {
+                ps.addEventListener('input', () => {
+                    photosSearchQuery = ps.value.trim().toLowerCase();
+                    loadPhotosTable();
+                });
+            }
+        }
         const tbody = document.getElementById('table-photos-body');
         if (!tbody) return;
 
@@ -989,12 +1188,15 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const filterValue = filterSelect ? filterSelect.value : 'all';
-        const filteredPhotos = filterValue === 'all' 
+        let filteredPhotos = filterValue === 'all' 
             ? photos 
             : photos.filter(p => p.category === filterValue);
+        if (photosSearchQuery) {
+            filteredPhotos = filteredPhotos.filter(p => `${p.title || ''} ${p.category || ''}`.toLowerCase().includes(photosSearchQuery));
+        }
 
         if (filteredPhotos.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="4" style="text-align: center;">No hi ha fotografies en aquesta categoria.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="4" style="text-align: center;">No hi ha fotografies amb els filtres actuals.</td></tr>';
             return;
         }
 
@@ -1008,7 +1210,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const escId = window.db.escapeHTML(item.id);
             return `
                 <tr>
-                    <td><img class="admin-table-img" src="${escImgUrl}" alt="Foto"></td>
+                    <td><img class="admin-table-img" src="${escImgUrl}" alt="Foto" loading="lazy"></td>
                     <td style="font-weight: 600;">${escTitle}</td>
                     <td>${escCat}</td>
                     <td>
@@ -2737,14 +2939,15 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function renderReservationsUI() {
-        const tbody = document.getElementById('reservations-tbody');
-        const statsEl = document.getElementById('reservations-stats');
-        if (!tbody) return;
+    let reservationSearchQuery = '';
+    let reservationStatusFilter = 'all'; // 'all' | 'pending' | 'paid' | 'cancelled'
+    const selectedReservationIds = new Set();
+    let reservationsToolbarBound = false;
 
-        let displayReservations = allReservations || [];
+    function getFilteredReservations(includeStatusAndSearch = true) {
+        let list = allReservations || [];
         if (selectedProductFilters.length > 0) {
-            displayReservations = displayReservations.filter(r => {
+            list = list.filter(r => {
                 return selectedProductFilters.some(filterVal => {
                     const q = filterVal.toLowerCase();
                     const pName = (r.product_name || 'Samarreta homenatge Ares SD').toLowerCase();
@@ -2762,15 +2965,178 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
             });
         }
+        if (includeStatusAndSearch) {
+            if (reservationStatusFilter === 'paid') {
+                list = list.filter(r => r.status === 'paid');
+            } else if (reservationStatusFilter === 'cancelled') {
+                list = list.filter(r => r.status === 'cancelled');
+            } else if (reservationStatusFilter === 'pending') {
+                list = list.filter(r => r.status !== 'paid' && r.status !== 'cancelled');
+            }
+            if (reservationSearchQuery) {
+                const sq = reservationSearchQuery.toLowerCase();
+                list = list.filter(r => {
+                    const hay = `${r.name || ''} ${r.surname || ''} ${r.email || ''} ${r.concept || ''} ${r.product_name || ''} ${r.clean_notes || r.notes || ''}`.toLowerCase();
+                    return hay.includes(sq);
+                });
+            }
+        }
+        return list;
+    }
+
+    function updateReservationsBulkBar() {
+        const bar = document.getElementById('reservations-bulk-bar');
+        const countEl = document.getElementById('reservations-bulk-count');
+        const selectAll = document.getElementById('reservations-select-all');
+        if (!bar) return;
+        const count = selectedReservationIds.size;
+        bar.style.display = count > 0 ? 'flex' : 'none';
+        if (countEl) countEl.textContent = `${count} ${count === 1 ? 'seleccionada' : 'seleccionades'}`;
+        if (selectAll) {
+            const visibleIds = getFilteredReservations(true).map(r => String(r.id));
+            selectAll.checked = visibleIds.length > 0 && visibleIds.every(id => selectedReservationIds.has(id));
+            selectAll.indeterminate = count > 0 && !selectAll.checked;
+        }
+    }
+
+    function bindReservationsToolbarOnce() {
+        if (reservationsToolbarBound) return;
+        reservationsToolbarBound = true;
+
+        const searchInput = document.getElementById('reservations-search-input');
+        if (searchInput) {
+            searchInput.addEventListener('input', () => {
+                reservationSearchQuery = searchInput.value.trim();
+                renderReservationsUI();
+            });
+        }
+
+        document.querySelectorAll('#reservations-status-filters .admin-status-pill').forEach(pill => {
+            pill.addEventListener('click', () => {
+                document.querySelectorAll('#reservations-status-filters .admin-status-pill').forEach(p => p.classList.remove('active'));
+                pill.classList.add('active');
+                reservationStatusFilter = pill.getAttribute('data-res-status') || 'all';
+                renderReservationsUI();
+            });
+        });
+
+        const selectAll = document.getElementById('reservations-select-all');
+        if (selectAll) {
+            selectAll.addEventListener('change', () => {
+                const visible = getFilteredReservations(true);
+                if (selectAll.checked) {
+                    visible.forEach(r => selectedReservationIds.add(String(r.id)));
+                } else {
+                    visible.forEach(r => selectedReservationIds.delete(String(r.id)));
+                }
+                renderReservationsUI();
+            });
+        }
+
+        const btnClear = document.getElementById('btn-bulk-clear-res');
+        if (btnClear) {
+            btnClear.addEventListener('click', () => {
+                selectedReservationIds.clear();
+                renderReservationsUI();
+            });
+        }
+
+        const btnBulkCsv = document.getElementById('btn-bulk-csv-res');
+        if (btnBulkCsv) {
+            btnBulkCsv.addEventListener('click', () => {
+                const chosen = (allReservations || []).filter(r => selectedReservationIds.has(String(r.id)));
+                downloadReservationsCSV(chosen);
+            });
+        }
+
+        const btnBulkValidate = document.getElementById('btn-bulk-validate-res');
+        if (btnBulkValidate) {
+            btnBulkValidate.addEventListener('click', async () => {
+                const targets = (allReservations || []).filter(r => selectedReservationIds.has(String(r.id)) && r.status !== 'paid');
+                if (targets.length === 0) {
+                    showAdminToast('Les reserves seleccionades ja estan marcades com a pagades.', 'info', 3500);
+                    return;
+                }
+                const ok = await confirmAdminAction({
+                    title: 'Validar pagament en lot',
+                    message: `Marcaràs ${targets.length} reserves com a PAGADES i s'enviarà el correu de confirmació als clients corresponents. Vols continuar?`,
+                    confirmLabel: `Validar (${targets.length})`
+                });
+                if (!ok) return;
+
+                btnBulkValidate.disabled = true;
+                let okCount = 0;
+                let emailFail = 0;
+                for (const r of targets) {
+                    try {
+                        await window.db.updateReservationStatus(r.id, 'paid');
+                        r.status = 'paid';
+                        okCount++;
+                        if (r.email) {
+                            try { await window.db.sendPaymentConfirmationEmail(r); } catch (_) { emailFail++; }
+                        }
+                    } catch (err) {
+                        console.error('Bulk validate DB error:', err);
+                    }
+                }
+                selectedReservationIds.clear();
+                btnBulkValidate.disabled = false;
+                renderReservationsUI();
+                showAdminToast(`✓ ${okCount} reserves validades${emailFail > 0 ? ` (${emailFail} correus amb avís)` : ''}.`, okCount > 0 ? 'success' : 'error', 5000);
+            });
+        }
+
+        const btnBulkCancel = document.getElementById('btn-bulk-cancel-res');
+        if (btnBulkCancel) {
+            btnBulkCancel.addEventListener('click', async () => {
+                const targets = (allReservations || []).filter(r => selectedReservationIds.has(String(r.id)) && r.status !== 'cancelled');
+                if (targets.length === 0) return;
+                const ok = await confirmAdminAction({
+                    title: 'Cancel·lar reserves seleccionades',
+                    message: `Estàs a punt de marcar ${targets.length} reserves com a CANCEL·LADES. Vols continuar?`,
+                    confirmLabel: `Cancel·lar (${targets.length})`,
+                    danger: true
+                });
+                if (!ok) return;
+
+                btnBulkCancel.disabled = true;
+                let okCount = 0;
+                for (const r of targets) {
+                    try {
+                        await window.db.updateReservationStatus(r.id, 'cancelled');
+                        r.status = 'cancelled';
+                        okCount++;
+                    } catch (err) {
+                        console.error('Bulk cancel DB error:', err);
+                    }
+                }
+                selectedReservationIds.clear();
+                btnBulkCancel.disabled = false;
+                renderReservationsUI();
+                showAdminToast(`✓ ${okCount} reserves cancel·lades.`, 'success', 4000);
+            });
+        }
+    }
+
+    function renderReservationsUI() {
+        bindReservationsToolbarOnce();
+        const tbody = document.getElementById('reservations-tbody');
+        const statsEl = document.getElementById('reservations-stats');
+        if (!tbody) return;
+
+        // Product-filtered list for KPI stats; full filtered list (product + status + search) for table rows
+        const productFiltered = getFilteredReservations(false);
+        const displayReservations = getFilteredReservations(true);
 
         if (!allReservations || allReservations.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--text-muted);">No hi ha reserves encara.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--text-muted);">No hi ha reserves encara.</td></tr>';
             if (statsEl) statsEl.innerHTML = '';
+            updateReservationsBulkBar();
             return;
         }
 
         if (displayReservations.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--text-muted);">No s\'han trobat reserves per al producte seleccionat.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--text-muted);">No s\'han trobat reserves amb els filtres actuals.</td></tr>';
         } else {
             // Table rows (No horizontal scroll needed)
             tbody.innerHTML = displayReservations.map(r => {
@@ -2903,7 +3269,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     `;
                 }
 
+                const isChecked = selectedReservationIds.has(String(r.id));
                 return `<tr style="${isCancelled ? 'opacity: 0.6; background: rgba(0,0,0,0.02);' : ''}">
+                    <td style="padding:0.5rem 0.5rem;text-align:center;width:34px;">
+                        <input type="checkbox" class="res-row-checkbox" data-id="${escId}" ${isChecked ? 'checked' : ''} aria-label="Seleccionar reserva de ${escName}" style="width:16px;height:16px;cursor:pointer;">
+                    </td>
                     <td style="padding:0.5rem 0.6rem;max-width:260px;">
                         <div style="font-weight:700;font-size:0.85rem;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escName}</div>
                         <div style="font-size:0.72rem;color:var(--text-secondary);margin-top:0.15rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escEmail}</div>
@@ -2926,13 +3296,14 @@ document.addEventListener('DOMContentLoaded', () => {
             }).join('');
         }
 
-        // Stats (P0 Fix: incloure tots els estats pendents com pending_onsite / pending_cash)
-        const activeReservations = displayReservations.filter(r => r.status !== 'cancelled');
+        // Stats (P0+P1 Fix: basat en filtre de producte i incloent tots els estats pendents)
+        const statsSource = productFiltered;
+        const activeReservations = statsSource.filter(r => r.status !== 'cancelled');
         const totalUnits = activeReservations.reduce((a, r) => a + (r.quantity || 1), 0);
         const totalRevenue = activeReservations.filter(r => r.status === 'paid').reduce((a, r) => a + (r.amount_cents || 0), 0);
-        const paidCount = displayReservations.filter(r => r.status === 'paid').length;
-        const cancelledCount = displayReservations.filter(r => r.status === 'cancelled').length;
-        const pendingCount = displayReservations.filter(r => r.status !== 'paid' && r.status !== 'cancelled').length;
+        const paidCount = statsSource.filter(r => r.status === 'paid').length;
+        const cancelledCount = statsSource.filter(r => r.status === 'cancelled').length;
+        const pendingCount = statsSource.filter(r => r.status !== 'paid' && r.status !== 'cancelled').length;
 
         const sizeCounts = {};
         activeReservations.forEach(r => {
@@ -2955,7 +3326,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (statsEl) {
             const isFiltered = selectedProductFilters.length > 0;
             statsEl.innerHTML = [
-                { icon: 'users', val: displayReservations.length, label: isFiltered ? 'Reserves filtrades' : 'Reserves totals' },
+                { icon: 'users', val: statsSource.length, label: isFiltered ? 'Reserves filtrades' : 'Reserves totals' },
                 { icon: 'package', val: totalUnits, label: 'Unitats' },
                 { icon: 'check-circle-2', val: paidCount, label: 'Pagades' },
                 { icon: 'clock', val: pendingCount, label: 'Pendents' },
@@ -2970,35 +3341,53 @@ document.addEventListener('DOMContentLoaded', () => {
             `).join('');
         }
 
-        // Attach toggle status listeners with instant optimistic UI update + automatic email on validation
+        // Row selection checkboxes
+        tbody.querySelectorAll('.res-row-checkbox').forEach(cb => {
+            cb.addEventListener('change', () => {
+                const id = String(cb.dataset.id);
+                if (cb.checked) selectedReservationIds.add(id);
+                else selectedReservationIds.delete(id);
+                updateReservationsBulkBar();
+            });
+        });
+        updateReservationsBulkBar();
+
+        // P1 Fix: Persistir estat a Supabase ABANS d'enviar correu de pagament (amb rollback si falla la DB)
         tbody.querySelectorAll('.btn-toggle-status').forEach(btn => {
             btn.addEventListener('click', async () => {
                 const id = btn.dataset.id;
                 const targetStatus = btn.dataset.target;
-                
-                // 1. Instant local state update & UI re-render (0 ms)
                 const target = allReservations.find(r => String(r.id) === String(id));
-                if (target) {
-                    target.status = targetStatus;
-                    renderReservationsUI();
-                }
+                const prevStatus = target ? target.status : null;
 
-                // 2. Persist to DB in background
+                btn.disabled = true;
                 try {
                     await window.db.updateReservationStatus(id, targetStatus);
+                    if (target) {
+                        target.status = targetStatus;
+                        renderReservationsUI();
+                    }
                 } catch(e) {
-                    console.warn('Background update warning:', e);
+                    console.error('Error actualitzant estat de reserva a Supabase:', e);
+                    if (target && prevStatus !== null) {
+                        target.status = prevStatus;
+                        renderReservationsUI();
+                    }
+                    showAdminToast(`❌ No s'ha pogut guardar el canvi d'estat: ${e.message || e}`, 'error', 6000);
+                    return;
+                } finally {
+                    btn.disabled = false;
                 }
 
-                // 3. If target status is 'paid', automatically send payment confirmation email!
+                // 3. Només si la DB s'ha actualitzat correctament i l'estat és 'paid', enviar correu de confirmació
                 if (targetStatus === 'paid' && target && target.email) {
-                    showAdminToast(`🔄 Validant pagament i enviant correu de confirmació a ${target.email}...`, 'info', 3000);
+                    showAdminToast(`🔄 Pagament guardat! Enviant correu de confirmació a ${target.email}...`, 'info', 3000);
                     try {
                         await window.db.sendPaymentConfirmationEmail(target);
                         showAdminToast(`✉️ Pagament validat! Correu enviat correctament a ${target.email}`, 'success', 5000);
                     } catch(err) {
                         console.error('Error enviant correu de pagament:', err);
-                        showAdminToast(`⚠️ Pagament marcat com a pagat, però no s'ha pogut enviar el correu: ${err.text || err.message || err}`, 'error', 7000);
+                        showAdminToast(`⚠️ Pagament guardat, però no s'ha pogut enviar el correu: ${err.text || err.message || err}`, 'error', 7000);
                     }
                 }
             });
@@ -3044,7 +3433,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 const clientName = `${target.name || ''} ${target.surname || ''}`.trim() || 'el client';
-                if (!confirm(`Vols reenviar el correu de confirmació de pagament a ${clientName} (${target.email})?`)) return;
+                const ok = await confirmAdminAction({
+                    title: 'Reenviar correu de pagament',
+                    message: `Vols reenviar el correu de confirmació de pagament a ${clientName} (${target.email})?`,
+                    confirmLabel: 'Reenviar'
+                });
+                if (!ok) return;
 
                 btn.disabled = true;
                 showAdminToast(`🔄 Reenviant correu de pagament a ${target.email}...`, 'info', 3000);
@@ -3060,21 +3454,27 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
 
-        // Attach delete listeners with instant optimistic UI update
+        // Attach delete listeners with Bento confirmation + DB rollback on error
         tbody.querySelectorAll('.btn-delete-reservation').forEach(btn => {
             btn.addEventListener('click', async () => {
                 const id = btn.dataset.id;
-                if (!confirm('Segur que vols eliminar aquesta reserva?')) return;
-                
-                // 1. Instant local removal & UI re-render (0 ms)
-                allReservations = allReservations.filter(r => String(r.id) !== String(id));
-                renderReservationsUI();
+                const ok = await confirmAdminAction({
+                    title: 'Eliminar reserva',
+                    message: 'Segur que vols eliminar aquesta reserva del registre? Aquesta acció no es pot desfer.',
+                    confirmLabel: 'Eliminar',
+                    danger: true
+                });
+                if (!ok) return;
 
-                // 2. Persist delete to DB in background
                 try {
                     await window.db.deleteReservation(id);
+                    selectedReservationIds.delete(String(id));
+                    allReservations = allReservations.filter(r => String(r.id) !== String(id));
+                    renderReservationsUI();
+                    showAdminToast('Reserva eliminada correctament.', 'success', 3500);
                 } catch(e) {
-                    console.warn('Background delete warning:', e);
+                    console.error('Error eliminant reserva:', e);
+                    showAdminToast(`❌ Error eliminant reserva: ${e.message || e}`, 'error', 5000);
                 }
             });
         });
@@ -3082,26 +3482,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (window.lucide) window.lucide.createIcons();
     }
 
-    function downloadReservationsCSV() {
-        let targetReservations = allReservations || [];
-        if (selectedProductFilters.length > 0) {
-            targetReservations = targetReservations.filter(r => {
-                return selectedProductFilters.some(filterVal => {
-                    const q = filterVal.toLowerCase();
-                    const pName = (r.product_name || 'Samarreta homenatge Ares SD').toLowerCase();
-                    const pSlug = (r.product_slug || '').toLowerCase();
-                    let matchesItem = false;
-                    if (Array.isArray(r.items) && r.items.length > 0) {
-                        matchesItem = r.items.some(it => {
-                            const itName = (it.name || it.name_es || '').toLowerCase();
-                            const itSlug = (it.slug || '').toLowerCase();
-                            return itName.includes(q) || q.includes(itName) || (itSlug && itSlug.includes(q));
-                        });
-                    }
-                    return pName.includes(q) || q.includes(pName) || pSlug.includes(q) || matchesItem;
-                });
-            });
-        }
+    function downloadReservationsCSV(customList) {
+        const targetReservations = Array.isArray(customList) ? customList : getFilteredReservations(true);
 
         if (!targetReservations || targetReservations.length === 0) {
             alert('No hi ha reserves per descarregar per als productes seleccionats.');
@@ -3218,7 +3600,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // EmailJS Configuration Handlers
+    let emailJSConfigInitialized = false;
     function initEmailJSConfig() {
+        if (emailJSConfigInitialized) return;
+        emailJSConfigInitialized = true;
         const form = document.getElementById('form-emailjs-config');
         if (!form) return;
 
@@ -3336,8 +3721,11 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Modal de Notificació Massiva d'Avís de Recollida
+    // Modal de Notificació Massiva d'Avís de Recollida (P1: guard anti-duplicats + respecta filtre de producte)
+    let pickupBroadcastInitialized = false;
     function initPickupBroadcastModal() {
+        if (pickupBroadcastInitialized) return;
+        pickupBroadcastInitialized = true;
         const btnOpen = document.getElementById('btn-open-pickup-broadcast-modal');
         const modal = document.getElementById('modal-broadcast-pickup');
         const summary = document.getElementById('pickup-broadcast-summary');
@@ -3352,7 +3740,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!btnOpen || !modal) return;
 
         btnOpen.addEventListener('click', () => {
-            const paidReservations = (allReservations || []).filter(r => r.status === 'paid' && r.email && r.email.trim());
+            const paidReservations = getFilteredReservations(false).filter(r => r.status === 'paid' && r.email && r.email.trim());
             
             if (paidReservations.length === 0) {
                 summary.innerHTML = `<div style="color: #b45309; font-weight: 600;">⚠️ No s'ha trobat cap comanda amb estat <strong>"Pagat"</strong> i adreça de correu vàlida registrada.</div>`;
@@ -3387,9 +3775,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (btnStart) {
             btnStart.addEventListener('click', async () => {
-                const paidReservations = (allReservations || []).filter(r => r.status === 'paid' && r.email && r.email.trim());
+                const paidReservations = getFilteredReservations(false).filter(r => r.status === 'paid' && r.email && r.email.trim());
                 if (paidReservations.length === 0) {
-                    alert("No hi ha cap comanda pagada a qui enviar el correu.");
+                    showAdminToast("No hi ha cap comanda pagada a qui enviar el correu.", 'info', 4000);
                     return;
                 }
 
@@ -3398,13 +3786,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 const templateId = localStorage.getItem('ares_emailjs_pickup_template_id') || 'template_recollida';
 
                 if (!serviceId || !publicKey || !templateId) {
-                    alert("Cal configurar primer el Service ID, Public Key i Template ID d'Avís de Recollida a la secció inferior d'EmailJS.");
+                    showAdminToast("Cal configurar primer els identificadors d'EmailJS a la secció inferior.", 'error', 5000);
                     return;
                 }
 
-                if (!confirm(`⚠️ ATENCIÓ: Estàs a punt d'enviar el correu d'avís de recollida a ${paidReservations.length} clients amb comandes pagades.\n\nVols continuar?`)) {
-                    return;
-                }
+                const ok = await confirmAdminAction({
+                    title: 'Confirmar enviament massiu',
+                    message: `Estàs a punt d'enviar el correu d'avís de recollida a ${paidReservations.length} clients amb comandes pagades${selectedProductFilters.length > 0 ? ' (filtre de producte actiu)' : ''}. Vols continuar?`,
+                    confirmLabel: `Enviar (${paidReservations.length})`
+                });
+                if (!ok) return;
 
                 btnStart.disabled = true;
                 btnCancel.disabled = true;
@@ -3462,14 +3853,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Attach tab-click to load data
-    document.querySelectorAll('.admin-tab-btn').forEach(btn => {
-        if (btn.dataset.tab === 'tab-camisetes') {
-            btn.addEventListener('click', () => {
-                setTimeout(loadReservationsTab, 100);
-            });
-        }
-    });
+    // P1 Fix: Eliminat listener duplicat de tab-camisetes (ja gestionat a activateAdminTab)
 
     // Toggle reservations button (P0 Fix: merge existing config so product_order & inactive_products are preserved)
     const btnToggle = document.getElementById('btn-toggle-reservations');
