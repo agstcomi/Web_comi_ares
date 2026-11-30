@@ -6,11 +6,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <!-- ===== CAPCALERES DE SEGURETAT HTTP ===== -->
-    <meta http-equiv="X-Frame-Options" content="SAMEORIGIN">
-    <meta http-equiv="X-Content-Type-Options" content="nosniff">
     <meta name="referrer" content="strict-origin-when-cross-origin">
-    <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), payment=()">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com https://cdn.jsdelivr.net https://tracker.metricool.com 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://opendata.aemet.es https://*.metricool.com; font-src 'self' https://fonts.gstatic.com; frame-ancestors 'self'; form-action 'self';">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com https://cdn.jsdelivr.net https://tracker.metricool.com 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://opendata.aemet.es https://*.metricool.com; font-src 'self' https://fonts.gstatic.com; form-action 'self';">
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Política de Cookies | Comissió de Festes d'Ares del Maestrat</title>
@@ -31,11 +28,11 @@
     <meta property="og:image" content="https://www.comiares.es/img/portada.jpg">
 
     <!-- Twitter -->
-    <meta property="twitter:card" content="summary_large_image">
-    <meta property="twitter:url" content="https://www.comiares.es/cookies">
-    <meta property="twitter:title" content="Política de Cookies | Comissió de Festes d'Ares del Maestrat">
-    <meta property="twitter:description" content="Política de cookies de la web oficial de la Comissió de Festes d'Ares del Maestrat. Detall de les galetes estrictament necessàries emprades.">
-    <meta property="twitter:image" content="https://www.comiares.es/img/portada.jpg">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://www.comiares.es/cookies">
+    <meta name="twitter:title" content="Política de Cookies | Comissió de Festes d'Ares del Maestrat">
+    <meta name="twitter:description" content="Política de cookies de la web oficial de la Comissió de Festes d'Ares del Maestrat. Detall de les galetes estrictament necessàries emprades.">
+    <meta name="twitter:image" content="https://www.comiares.es/img/portada.jpg">
     
     <!-- PWA -->
     <link rel="manifest" href="/manifest.json">
@@ -49,7 +46,10 @@
     <link rel="icon" href="/favicon.png" type="image/png">
 
     <!-- Stylesheets -->
-    <link rel="stylesheet" href="/css/styles.css?v=1.20">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;800;900&family=Roboto:wght@300;400;500;700;900&display=swap">
+    <link rel="stylesheet" href="/css/styles.css?v=2.0">
     
     <!-- Lucide Icons CDN -->
     <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
@@ -69,6 +69,7 @@
 
     <!-- Dynamic Navbar Placeholder -->
     <div id="header-placeholder"></div>
+    <main id="main-content">
 
     <!-- Intro Header -->
     <div class="page-intro container">
@@ -176,12 +177,11 @@
     </section>
 
     <!-- Dynamic Footer Placeholder -->
+    </main>
     <div id="footer-placeholder"></div>
 
     <!-- Scripts -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" defer></script>
-    <script src="/js/db.js?v=3.9" defer></script>
-    <script src="/js/main.js?v=1.18" defer></script>
+    <script src="/js/main.js?v=1.9" defer></script>
     <!-- Metricool Tracking Script -->
     <script>function loadScript(a){var b=document.getElementsByTagName("head")[0],c=document.createElement("script");c.type="text/javascript",c.src="https://tracker.metricool.com/resources/be.js",c.onreadystatechange=a,c.onload=a,b.appendChild(c)}loadScript(function(){beTracker.t({hash:"6c919b9c88213af948db1b24d716642e"})});</script>
 </body>

@@ -15,8 +15,8 @@ self.addEventListener('push', (event) => {
     let payload = {
         title: "Comissió de Festes d'Ares",
         body: "Nova publicació disponible!",
-        icon: "/img/logo.png",
-        badge: "/img/logo.png",
+        icon: "/img/logo.svg",
+        badge: "/img/logo.svg",
         image: null,
         url: "/noticies"
     };

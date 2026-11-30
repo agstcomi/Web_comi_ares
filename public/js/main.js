@@ -75,7 +75,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     header.classList.add('on-hero');
                 }
             };
-            window.addEventListener('scroll', handleScroll);
+            window.addEventListener('scroll', handleScroll, { passive: true });
             handleScroll();
         } else {
             window.addEventListener('scroll', () => {
@@ -84,7 +84,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else {
                     header.classList.remove('scrolled');
                 }
-            });
+            }, { passive: true });
         }
     }
 
@@ -251,9 +251,9 @@ function renderHeader() {
 
     const langDropdownHTML = `
         <div class="lang-dropdown">
-            <button class="lang-dropdown-btn" aria-label="Seleccionar idioma">
+            <button type="button" class="lang-dropdown-btn" aria-label="Seleccionar idioma" aria-expanded="false">
                 <span>${isEs ? 'ESP' : 'VAL'}</span>
-                <i data-lucide="chevron-down" style="width: 14px; height: 14px; margin-left: 4px;"></i>
+                <i data-lucide="chevron-down" style="width: 14px; height: 14px; margin-left: 4px;" aria-hidden="true"></i>
             </button>
             <div class="lang-dropdown-content">
                 <a href="${valLink}" class="${!isEs ? 'active' : ''}">Valencià</a>
@@ -269,12 +269,12 @@ function renderHeader() {
         <header class="main-header">
             <div class="container">
                 <a href="${logoHref}" class="logo" style="display: flex; align-items: center; height: 100%;">
-                    <img src="${logoPath}" alt="Logo Comissió Ares" style="height: 40px; width: auto;">
+                    <img src="${logoPath}" alt="Logo Comissió Ares" width="40" height="40" style="height: 40px; width: auto;">
                 </a>
                 <button class="nav-toggle" id="nav-toggle" aria-label="Obrir menú de navegació" aria-expanded="false" aria-controls="nav-menu">
                     <i data-lucide="menu" aria-hidden="true"></i>
                 </button>
-                <nav class="nav-menu" id="nav-menu">
+                <nav class="nav-menu" id="nav-menu" aria-label="${isEs ? 'Navegación principal' : 'Navegació principal'}">
                     <ul>
                         ${menuHTML}
                         <!-- Mobile-only language switcher -->
@@ -410,13 +410,13 @@ function renderFooter() {
                         ${navHTML}
                     </ul>
                     <div class="footer-socials">
-                        <a href="https://instagram.com/comi_ares" target="_blank" class="footer-social-circle" aria-label="Instagram">
+                        <a href="https://instagram.com/comi_ares" target="_blank" rel="noopener noreferrer" class="footer-social-circle" aria-label="Instagram">
                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: block;"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
                         </a>
-                        <a href="https://www.facebook.com/profile.php?id=61572448208798#" target="_blank" class="footer-social-circle" aria-label="Facebook">
+                        <a href="https://www.facebook.com/profile.php?id=61572448208798#" target="_blank" rel="noopener noreferrer" class="footer-social-circle" aria-label="Facebook">
                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: block;"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
                         </a>
-                        <a href="https://www.youtube.com/@comiares" target="_blank" class="footer-social-circle" aria-label="YouTube">
+                        <a href="https://www.youtube.com/@comiares" target="_blank" rel="noopener noreferrer" class="footer-social-circle" aria-label="YouTube">
                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: block;"><path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17z"/><path d="m10 15 5-3-5-3z"/></svg>
                         </a>
                     </div>
@@ -432,7 +432,7 @@ function renderFooter() {
                     </div>
                     <div class="footer-support-col">
                         <span class="footer-support-label">${supportLabel}</span>
-                        <a href="${supportUrl}" target="_blank" class="footer-support-link">
+                        <a href="${supportUrl}" target="_blank" rel="noopener noreferrer" class="footer-support-link">
                             <img src="${escutPath}" alt="Escut de l'Ajuntament d'Ares del Maestrat" class="footer-support-logo">
                         </a>
                     </div>
@@ -441,8 +441,8 @@ function renderFooter() {
                 <div class="footer-bottom-row">
                     <div class="footer-copyright">
                         <div>${copyrightText}</div>
-                        <div class="developed-by" style="margin-top: 0.35rem; font-size: 0.7rem; color: rgba(255, 255, 255, 0.35);">
-                            ${isEs ? 'Desarrollado por' : 'Desenvolupat per'} <a href="https://www.instagram.com/carr.asca/" target="_blank" style="text-decoration: underline; color: inherit; transition: color 0.2s ease;">@carr.asca</a>
+                        <div class="developed-by" style="margin-top: 0.35rem; font-size: 0.72rem; color: rgba(255, 255, 255, 0.72);">
+                            ${isEs ? 'Desarrollado por' : 'Desenvolupat per'} <a href="https://www.instagram.com/carr.asca/" target="_blank" rel="noopener noreferrer" style="text-decoration: underline; color: inherit; transition: color 0.2s ease;">@carr.asca</a>
                         </div>
                     </div>
                     ${legalHTML}
@@ -500,8 +500,9 @@ window.getNewsImageHTML = function(src, alt, style = '', className = '') {
     const styleAttr = style ? ` style="${style}"` : '';
     const classAttr = className ? ` class="${className}"` : '';
 
-    // If it's a local image (either starts with img/, ../img/, /img/ or does not start with http/data:)
-    const isLocal = rawSrc.startsWith('img/') || rawSrc.startsWith('/img/') || (!rawSrc.startsWith('http') && !rawSrc.startsWith('data:'));
+    // If it's a local static image (excluding /img/generated/ which is already extracted in its final format)
+    const isGenerated = rawSrc.includes('/img/generated/');
+    const isLocal = !isGenerated && (rawSrc.startsWith('img/') || rawSrc.startsWith('/img/') || (!rawSrc.startsWith('http') && !rawSrc.startsWith('data:')));
     
     if (isLocal && (rawSrc.endsWith('.jpg') || rawSrc.endsWith('.jpeg') || rawSrc.endsWith('.png'))) {
         const lastDot = resolvedSrc.lastIndexOf('.');
@@ -511,13 +512,13 @@ window.getNewsImageHTML = function(src, alt, style = '', className = '') {
             return `
                 <picture${classAttr}${styleAttr}>
                     <source srcset="${escWebp}" type="image/webp">
-                    <img src="${escSrc}" alt="${escAlt}"${classAttr}${styleAttr}>
+                    <img src="${escSrc}" alt="${escAlt}" loading="lazy" decoding="async"${classAttr}${styleAttr}>
                 </picture>
             `;
         }
     }
     
-    return `<img src="${escSrc}" alt="${escAlt}"${classAttr}${styleAttr}>`;
+    return `<img src="${escSrc}" alt="${escAlt}" loading="lazy" decoding="async"${classAttr}${styleAttr}>`;
 };
 
 // =========================================================================

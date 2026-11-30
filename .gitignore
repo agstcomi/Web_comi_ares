@@ -19,8 +19,9 @@ public/es/camisetes/*/
 public/tenda/
 public/es/tenda/
 
-# Generated database data files
+# Generated database data files & extracted Base64 images
 public/data/
+public/img/generated/
 data/
 
 # Build artifacts

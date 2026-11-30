@@ -1,7 +1,76 @@
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
+const GENERATED_IMG_DIR = path.join(PUBLIC_DIR, 'img', 'generated');
+
+function externalizeBase64Uri(uri, prefix) {
+  if (!uri || typeof uri !== 'string' || !uri.startsWith('data:image/')) return uri;
+  const match = uri.match(/^data:image\/([a-zA-Z0-9.+-]+);base64,(.+)$/);
+  if (!match) return uri;
+  let ext = match[1].toLowerCase().replace('jpeg', 'jpg').replace('svg+xml', 'svg');
+  if (!/^[a-z0-9]{2,5}$/.test(ext)) ext = 'jpg';
+  const buf = Buffer.from(match[2], 'base64');
+  const hash = crypto.createHash('md5').update(buf).digest('hex').slice(0, 12);
+  if (!fs.existsSync(GENERATED_IMG_DIR)) {
+    fs.mkdirSync(GENERATED_IMG_DIR, { recursive: true });
+  }
+  const filename = `${prefix}-${hash}.${ext}`;
+  const outPath = path.join(GENERATED_IMG_DIR, filename);
+  if (!fs.existsSync(outPath)) {
+    fs.writeFileSync(outPath, buf);
+  }
+  return `/img/generated/${filename}`;
+}
+
+function externalizeItemsBase64(items, prefix) {
+  if (!Array.isArray(items)) return { items, extractedCount: 0 };
+  let extractedCount = 0;
+  const out = items.map(orig => {
+    if (!orig || typeof orig !== 'object') return orig;
+    const item = { ...orig };
+    if (typeof item.image_url === 'string' && item.image_url.startsWith('data:image/')) {
+      item.image_url = externalizeBase64Uri(item.image_url, prefix);
+      extractedCount++;
+    }
+    if (Array.isArray(item.additional_images)) {
+      item.additional_images = item.additional_images.map(entry => {
+        if (typeof entry === 'string') {
+          if (entry.startsWith('data:image/')) {
+            extractedCount++;
+            return externalizeBase64Uri(entry, prefix);
+          }
+          if (entry.trim().startsWith('{')) {
+            try {
+              const parsed = JSON.parse(entry);
+              if (parsed && typeof parsed.url === 'string' && parsed.url.startsWith('data:image/')) {
+                parsed.url = externalizeBase64Uri(parsed.url, prefix);
+                extractedCount++;
+                return JSON.stringify(parsed);
+              }
+            } catch (_) {}
+          }
+        } else if (entry && typeof entry === 'object' && typeof entry.url === 'string' && entry.url.startsWith('data:image/')) {
+          extractedCount++;
+          return { ...entry, url: externalizeBase64Uri(entry.url, prefix) };
+        }
+        return entry;
+      });
+    }
+    if (Array.isArray(item.images)) {
+      item.images = item.images.map(img => {
+        if (typeof img === 'string' && img.startsWith('data:image/')) {
+          extractedCount++;
+          return externalizeBase64Uri(img, prefix);
+        }
+        return img;
+      });
+    }
+    return item;
+  });
+  return { items: out, extractedCount };
+}
 // Les credencials es llegeixen de variables d'entorn injectades per GitHub Actions Secrets o .env local.
 if ((!process.env.SUPABASE_URL || !process.env.SUPABASE_ANON_KEY) && fs.existsSync(path.join(__dirname, '..', '.env'))) {
   const envContent = fs.readFileSync(path.join(__dirname, '..', '.env'), 'utf-8');
@@ -463,7 +532,21 @@ async function main() {
       }
       // P0 Security: Excloure dades internes privades d'administració (tasques Kanban) del JSON públic
       const PRIVATE_EVENT_IDS = new Set(['event-config-admin-todos', 'event-config-deleted-news']);
-      const publicEvents = events.filter(e => !PRIVATE_EVENT_IDS.has(e.id));
+      const publicEventsRaw = events.filter(e => !PRIVATE_EVENT_IDS.has(e.id));
+
+      // Structural CWV Win: Externalitzar imatges Base64 dels JSON públics a /img/generated/ (-98% pes)
+      const extNews = externalizeItemsBase64(news, 'news');
+      const extEvents = externalizeItemsBase64(publicEventsRaw, 'event');
+      const extPhotos = externalizeItemsBase64(photos, 'photo');
+      const extProducts = externalizeItemsBase64(products, 'prod');
+      news = extNews.items;
+      const publicEvents = extEvents.items;
+      photos = extPhotos.items;
+      products = extProducts.items;
+      const totalExtracted = extNews.extractedCount + extEvents.extractedCount + extPhotos.extractedCount + extProducts.extractedCount;
+      if (totalExtracted > 0) {
+        console.log(`  [CWV] Externalizadas ${totalExtracted} imágenes Base64 a /img/generated/`);
+      }
 
       fs.writeFileSync(path.join(dataDir, 'news.json'), JSON.stringify(news, null, 2), 'utf-8');
       fs.writeFileSync(path.join(dataDir, 'events.json'), JSON.stringify(publicEvents, null, 2), 'utf-8');
@@ -472,10 +555,31 @@ async function main() {
       console.log("  [OK] Archivos de datos estáticos guardados en la carpeta /data/");
     } catch (networkErr) {
       console.warn("Aviso: No se pudo conectar con Supabase (modo sin red/local). Usando archivos locales de data/:", networkErr.message || networkErr);
-      if (fs.existsSync(path.join(dataDir, 'events.json'))) events = JSON.parse(fs.readFileSync(path.join(dataDir, 'events.json'), 'utf-8'));
-      if (fs.existsSync(path.join(dataDir, 'news.json'))) news = JSON.parse(fs.readFileSync(path.join(dataDir, 'news.json'), 'utf-8'));
+      if (fs.existsSync(path.join(dataDir, 'events.json'))) {
+        events = JSON.parse(fs.readFileSync(path.join(dataDir, 'events.json'), 'utf-8'));
+        const extEv = externalizeItemsBase64(events, 'event');
+        if (extEv.extractedCount > 0) {
+          events = extEv.items;
+          fs.writeFileSync(path.join(dataDir, 'events.json'), JSON.stringify(events, null, 2), 'utf-8');
+        }
+      }
+      if (fs.existsSync(path.join(dataDir, 'news.json'))) {
+        news = JSON.parse(fs.readFileSync(path.join(dataDir, 'news.json'), 'utf-8'));
+        const extNw = externalizeItemsBase64(news, 'news');
+        if (extNw.extractedCount > 0) {
+          news = extNw.items;
+          fs.writeFileSync(path.join(dataDir, 'news.json'), JSON.stringify(news, null, 2), 'utf-8');
+        }
+      }
       news = mergeStaticNews(news, extractDeletedStaticNewsIds(events)).filter(item => item.status !== 'draft');
-      if (fs.existsSync(path.join(dataDir, 'photos.json'))) photos = JSON.parse(fs.readFileSync(path.join(dataDir, 'photos.json'), 'utf-8'));
+      if (fs.existsSync(path.join(dataDir, 'photos.json'))) {
+        photos = JSON.parse(fs.readFileSync(path.join(dataDir, 'photos.json'), 'utf-8'));
+        const extPh = externalizeItemsBase64(photos, 'photo');
+        if (extPh.extractedCount > 0) {
+          photos = extPh.items;
+          fs.writeFileSync(path.join(dataDir, 'photos.json'), JSON.stringify(photos, null, 2), 'utf-8');
+        }
+      }
       if (fs.existsSync(path.join(dataDir, 'products.json'))) {
         try {
           const localProds = JSON.parse(fs.readFileSync(path.join(dataDir, 'products.json'), 'utf-8'));

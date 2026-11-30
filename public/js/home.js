@@ -412,9 +412,10 @@
             return;
         }
 
+        const isEsFaq = window.location.pathname.includes('/es/');
         container.innerHTML = faqs.map((faq, idx) => {
-            const question = faq.question;
-            const answer = faq.answer;
+            const question = (isEsFaq && faq.question_es) ? faq.question_es : faq.question;
+            const answer = (isEsFaq && faq.answer_es) ? faq.answer_es : faq.answer;
             const escQuestion = window.db.escapeHTML(question);
             const escAnswer = window.db.escapeHTML(answer);
             const faqId = window.db.escapeHTML(faq.id);
@@ -479,16 +480,17 @@
         // Remove existing FAQ schema if present
         const oldSchema = document.getElementById('faq-schema-jsonld');
         if (oldSchema) oldSchema.remove();
+        const isEsFaq = window.location.pathname.includes('/es/');
 
         const schema = {
         "@context": "https://schema.org",
         "@type": "FAQPage",
         "mainEntity": faqs.map(faq => ({
             "@type": "Question",
-            "name": faq.question,
+            "name": (isEsFaq && faq.question_es) ? faq.question_es : faq.question,
             "acceptedAnswer": {
             "@type": "Answer",
-            "text": faq.answer
+            "text": (isEsFaq && faq.answer_es) ? faq.answer_es : faq.answer
             }
         }))
         };

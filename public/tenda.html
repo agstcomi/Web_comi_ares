@@ -4,15 +4,15 @@
     <meta charset="UTF-8">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <meta http-equiv="X-Frame-Options" content="SAMEORIGIN">
-    <meta http-equiv="X-Content-Type-Options" content="nosniff">
     <meta name="referrer" content="strict-origin-when-cross-origin">
-    <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), payment=()">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com https://cdn.jsdelivr.net https://tracker.metricool.com 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.metricool.com; font-src 'self' https://fonts.gstatic.com; frame-ancestors 'self'; form-action 'self';">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com https://cdn.jsdelivr.net https://tracker.metricool.com 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.metricool.com; font-src 'self' https://fonts.gstatic.com; form-action 'self';">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tenda Oficial — Comissió de Festes d'Ares del Maestrat</title>
     <meta name="description" content="Tenda oficial de la Comissió de Festes d'Ares del Maestrat. Reserva la teua camiseta de les Festes 2026. Edicions limitades, enviament a fàbrica en lot.">
     <link rel="canonical" href="https://www.comiares.es/tenda">
+    <link rel="alternate" hreflang="ca" href="https://www.comiares.es/tenda">
+    <link rel="alternate" hreflang="es" href="https://www.comiares.es/es/tenda">
+    <link rel="alternate" hreflang="x-default" href="https://www.comiares.es/tenda">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://www.comiares.es/tenda">
     <meta property="og:title" content="Tenda Oficial — Comissió de Festes d'Ares del Maestrat">
@@ -32,7 +32,10 @@
     <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
     <link rel="icon" href="/img/logo.svg" type="image/svg+xml">
     <link rel="icon" href="/favicon.png" type="image/png">
-    <link rel="stylesheet" href="/css/styles.css?v=1.25">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;800;900&family=Roboto:wght@300;400;500;700;900&display=swap">
+    <link rel="stylesheet" href="/css/styles.css?v=2.0">
     <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" defer></script>
     <style>
@@ -420,7 +423,7 @@
         </div>
         <div class="tenda-hero-inner">
             <div class="container" style="text-align: center;">
-                <h1>Tenda<br><em>Oficial</em></h1>
+                <h1>Tenda <br><em>Oficial</em></h1>
                 <p class="hero-desc" style="margin: 0 auto;">Productes exclusius de la Comissió de Festes d'Ares del Maestrat.</p>
             </div>
         </div>
@@ -514,10 +517,9 @@
 
     <div id="footer-placeholder"></div>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" defer></script>
-    <script src="/js/db.js?v=3.9" defer></script>
+    <script src="/js/db.js?v=4.5" defer></script>
     <script src="/js/cart.js?v=3.1" defer></script>
-    <script src="/js/main.js?v=1.18" defer></script>
+    <script src="/js/main.js?v=1.9" defer></script>
     <script src="/js/push-notifications.js?v=1.20" defer></script>
     <script>
         let allLoadedProducts = [];

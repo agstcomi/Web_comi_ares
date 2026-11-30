@@ -967,13 +967,10 @@ class AppDatabase {
                 console.warn("Could not load FAQs from Supabase, using local state/cache:", err);
             }
         } else {
-            // Try fetching static events.json
+            // Try fetching deduplicated static events.json
             try {
-                const cacheBuster = Math.floor(Date.now() / 300000); // 5 min cache
-                const dataUrl = `/data/events.json?v=${cacheBuster}`;
-                const res = await fetch(dataUrl);
-                if (res.ok) {
-                    const events = await res.json();
+                const events = await this.fetchStaticEventsJson();
+                if (Array.isArray(events)) {
                     const faqConfigEvent = events.find(e => e.id === 'event-config-faqs');
                     if (faqConfigEvent && faqConfigEvent.long_description) {
                         const faqs = JSON.parse(faqConfigEvent.long_description);
@@ -1082,11 +1079,8 @@ class AppDatabase {
             }
         } else {
             try {
-                const cacheBuster = Math.floor(Date.now() / 300000);
-                const dataUrl = `/data/events.json?v=${cacheBuster}`;
-                const res = await fetch(dataUrl);
-                if (res.ok) {
-                    const events = await res.json();
+                const events = await this.fetchStaticEventsJson();
+                if (Array.isArray(events)) {
                     const configEvent = events.find(e => e.id === 'event-config-countdown');
                     if (configEvent && configEvent.long_description) {
                         const countdown = JSON.parse(configEvent.long_description);
@@ -1204,13 +1198,10 @@ class AppDatabase {
             }
         }
 
-        // 3. Fetch from static json if offline or Supabase not configured
+        // 3. Fetch from static json if offline or Supabase not configured (deduplicated)
         try {
-            const cacheBuster = Math.floor(Date.now() / 60000);
-            const dataUrl = `/data/events.json?v=${cacheBuster}`;
-            const res = await fetch(dataUrl);
-            if (res.ok) {
-                const events = await res.json();
+            const events = await this.fetchStaticEventsJson();
+            if (Array.isArray(events)) {
                 const configEvent = events.find(e => e.id === 'event-config-home');
                 if (configEvent && configEvent.long_description) {
                     const homeConf = JSON.parse(configEvent.long_description);
@@ -1659,13 +1650,11 @@ class AppDatabase {
                 events = await this.getLocalEvents();
             }
         } else {
-            // Public or Local Mode - fetch static JSON file first
+            // Public or Local Mode - fetch deduplicated static JSON file first
             try {
-                const cacheBuster = Math.floor(Date.now() / 300000); // 5 min cache
-                const dataUrl = `/data/events.json?v=${cacheBuster}`;
-                const res = await fetch(dataUrl);
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                events = await res.json();
+                const staticEvents = await this.fetchStaticEventsJson();
+                if (!Array.isArray(staticEvents)) throw new Error('Invalid static events payload');
+                events = staticEvents;
             } catch (err) {
                 console.warn("Error loading static events, falling back:", err);
                 if (this.isSupabaseConfigured()) {
@@ -3399,6 +3388,34 @@ class AppDatabase {
         }
 
         return itemToSave;
+    }
+
+    // Quick Win: Shared in-memory deduplication for /data/events.json (eliminates 5 redundant fetches on Home)
+    fetchStaticEventsJson() {
+        const now = Date.now();
+        if (this._staticEventsCache && (now - this._staticEventsCacheAt) < 300000) {
+            return Promise.resolve(this._staticEventsCache);
+        }
+        if (this._staticEventsInFlight) {
+            return this._staticEventsInFlight;
+        }
+        const cacheBuster = Math.floor(now / 300000);
+        this._staticEventsInFlight = fetch(`/data/events.json?v=${cacheBuster}`)
+            .then(res => {
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                return res.json();
+            })
+            .then(data => {
+                this._staticEventsCache = data;
+                this._staticEventsCacheAt = Date.now();
+                this._staticEventsInFlight = null;
+                return data;
+            })
+            .catch(err => {
+                this._staticEventsInFlight = null;
+                throw err;
+            });
+        return this._staticEventsInFlight;
     }
 
     // P2: Append-only Admin Audit Log helper (no-ops gracefully if migration not yet applied)

@@ -6,11 +6,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <!-- ===== CAPCALERES DE SEGURETAT HTTP ===== -->
-    <meta http-equiv="X-Frame-Options" content="SAMEORIGIN">
-    <meta http-equiv="X-Content-Type-Options" content="nosniff">
     <meta name="referrer" content="strict-origin-when-cross-origin">
-    <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), payment=()">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com https://cdn.jsdelivr.net https://tracker.metricool.com 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://opendata.aemet.es https://*.metricool.com; font-src 'self' https://fonts.gstatic.com; frame-ancestors 'self'; form-action 'self';">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com https://cdn.jsdelivr.net https://tracker.metricool.com 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://opendata.aemet.es https://*.metricool.com; font-src 'self' https://fonts.gstatic.com; form-action 'self';">
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fiestas de Ares del Maestrat 2026 | Comisión de Fiestas Oficial</title>
@@ -31,11 +28,11 @@
     <meta property="og:image" content="https://www.comiares.es/img/portada.jpg">
 
     <!-- Twitter -->
-    <meta property="twitter:card" content="summary_large_image">
-    <meta property="twitter:url" content="https://www.comiares.es/es/">
-    <meta property="twitter:title" content="Fiestas de Ares del Maestrat 2026 | Comisión de Fiestas Oficial">
-    <meta property="twitter:description" content="Bienvenidos a la web oficial de la Comisión de Fiestas de Ares. Consulta la programación de actos, las últimas noticias y la galería fotográfica de nuestras fiestas.">
-    <meta property="twitter:image" content="https://www.comiares.es/img/portada.jpg">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://www.comiares.es/es/">
+    <meta name="twitter:title" content="Fiestas de Ares del Maestrat 2026 | Comisión de Fiestas Oficial">
+    <meta name="twitter:description" content="Bienvenidos a la web oficial de la Comisión de Fiestas de Ares. Consulta la programación de actos, las últimas noticias y la galería fotográfica de nuestras fiestas.">
+    <meta name="twitter:image" content="https://www.comiares.es/img/portada.jpg">
     
 
     <!-- ===== PWA MANIFEST ===== -->
@@ -49,7 +46,10 @@
     <link rel="icon" href="/img/logo.svg" type="image/svg+xml">
     <link rel="icon" href="/favicon.png" type="image/png">
     <!-- Stylesheets -->
-    <link rel="stylesheet" href="/css/styles.css?v=1.21">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;800;900&family=Roboto:wght@300;400;500;700;900&display=swap">
+    <link rel="stylesheet" href="/css/styles.css?v=2.1">
     
     <!-- Lucide Icons CDN -->
     <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
@@ -109,7 +109,7 @@
         <div class="hero-content">
             <picture>
                 <source srcset="../img/logo_text.webp" type="image/webp">
-                <img src="../img/logo_text.png" alt="Logo Comisión" style="height: 140px; width: auto; display: block; margin: 0 auto; filter: brightness(0) invert(1) drop-shadow(0px 4px 10px rgba(0,0,0,0.5)); opacity: 0; transform: translateY(20px); animation: fadeInUp 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;">
+                <img src="../img/logo_text.png" fetchpriority="high" decoding="async" alt="Logo Comisión" style="height: 140px; width: auto; display: block; margin: 0 auto; filter: brightness(0) invert(1) drop-shadow(0px 4px 10px rgba(0,0,0,0.5)); ">
             </picture>
         </div>
 
@@ -374,7 +374,7 @@
     <div id="abrasam-promo-popup" class="promo-popup-overlay" role="dialog" aria-modal="true" aria-label="Jornadas Gastronómicas Abrasa'm 2026" aria-hidden="true">
         <div class="promo-popup-card">
             <button type="button" class="promo-popup-close" id="abrasam-popup-close" aria-label="Cerrar">&times;</button>
-            <a href="https://www.comiares.es/tenda/dinar-abrasam/" class="promo-popup-link" id="abrasam-popup-link">
+            <a href="/es/tenda/dinar-abrasam/" class="promo-popup-link" id="abrasam-popup-link">
                 <picture>
                     <source srcset="/img/popup-abrasam-2026.webp" type="image/webp">
                     <img src="/img/popup-abrasam-2026.jpg" alt="Cartel Jornadas Gastronómicas a la Brasa Abrasa'm 2026 - 5 de diciembre en Ares del Maestrat. Haz clic para reservar la comida." width="723" height="1024" loading="lazy">
@@ -389,10 +389,10 @@
     <!-- Scripts -->
     <!-- Supabase JS CDN -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" defer></script>
-    <script src="/js/db.js?v=3.9" defer></script>
-    <script src="/js/main.js?v=1.18" defer></script>
+    <script src="/js/db.js?v=4.5" defer></script>
+    <script src="/js/main.js?v=1.9" defer></script>
     <script src="/js/push-notifications.js?v=1.21" defer></script>
-    <script src="/js/home.js?v=3.1" defer></script>
+    <script src="/js/home.js?v=1.2" defer></script>
     <!-- Metricool Tracking Script -->
     <script>function loadScript(a){var b=document.getElementsByTagName("head")[0],c=document.createElement("script");c.type="text/javascript",c.src="https://tracker.metricool.com/resources/be.js",c.onreadystatechange=a,c.onload=a,b.appendChild(c)}loadScript(function(){beTracker.t({hash:"6c919b9c88213af948db1b24d716642e"})});</script>
 </body>
