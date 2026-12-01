@@ -4447,14 +4447,17 @@ body.admin-body.admin-logged-in {
     background: #fafafd;
 }
 
-.asana-subtask-row span {
+.asana-subtask-row > span,
+.asana-subtask-title {
     flex: 1;
+    min-width: 0;
     font-size: 0.84rem;
     color: #18181b;
     line-height: 1.35;
 }
 
-.asana-subtask-row span.is-done {
+.asana-subtask-row > span.is-done,
+.asana-subtask-title.is-done {
     text-decoration: line-through;
     color: #a1a1aa;
 }
@@ -4934,15 +4937,26 @@ body.admin-body.admin-logged-in {
     flex-shrink: 0;
 }
 
+.asana-subtask-meta > * {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
 .asana-subtask-open-pill {
-    font-size: 0.7rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    font-size: 0.72rem;
     font-weight: 600;
+    line-height: 1.3;
     color: #71717a;
     background: #ffffff;
     border: 1px solid #e4e4ec;
     border-radius: 6px;
-    padding: 1px 7px;
-    opacity: 0.65;
+    padding: 2px 8px;
+    opacity: 0.75;
     transition: all 0.14s ease;
 }
 
@@ -6061,7 +6075,7 @@ html.admin-html .asana-block-title,
 html.admin-html .asana-activity-title,
 html.admin-html .asana-comment-head strong,
 html.admin-html .asana-comment-text,
-html.admin-html .asana-subtask-row span,
+html.admin-html .asana-subtask-title,
 html.admin-html .asana-field-pill,
 html.admin-html .asana-inline-input,
 html.admin-html .asana-add-subtask-row input,
@@ -6080,6 +6094,17 @@ html.admin-html .asana-clear-field-btn:hover {
     background: var(--adm-surface-tile) !important;
     border-color: var(--adm-border-strong) !important;
     color: var(--adm-text) !important;
+}
+
+html.admin-html .asana-subtask-open-pill {
+    background: var(--adm-surface);
+    border-color: var(--adm-border);
+    color: var(--adm-text-secondary);
+}
+
+html.admin-html .asana-subtask-row:hover .asana-subtask-open-pill {
+    color: var(--adm-text);
+    border-color: var(--adm-border-strong);
 }
 
 html.admin-html .asana-complete-btn,

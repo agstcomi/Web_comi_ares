@@ -474,8 +474,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (targetTab === 'tab-overview') {
             ensureAdminTabLoaded('tab-overview', true);
         } else if (targetTab === 'tab-tasks') {
-            initKanbanWorkspace();
-            renderKanbanWorkspace();
+            if (currentUser) {
+                initKanbanWorkspace();
+                renderKanbanWorkspace();
+            }
             ensureAdminTabLoaded('tab-tasks', false);
         } else if (targetTab === 'tab-camisetes') {
             ensureAdminTabLoaded('tab-camisetes', true);
