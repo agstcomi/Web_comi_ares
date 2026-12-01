@@ -1853,13 +1853,19 @@
     gap: 10px;
 }
 
+.ov-analytics-details > .ov-card {
+    display: flex;
+    flex-direction: column;
+}
+
 .ov-chart-bars {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
     gap: 10px;
-    align-items: end;
-    height: 148px;
-    padding-top: 14px;
+    align-items: stretch;
+    flex: 1;
+    min-height: 210px;
+    padding-top: 16px;
 }
 
 .ov-chart-col {
@@ -1875,7 +1881,8 @@
     display: flex;
     align-items: flex-end;
     gap: 4px;
-    height: 112px;
+    flex: 1;
+    min-height: 165px;
     width: 100%;
     justify-content: center;
 }

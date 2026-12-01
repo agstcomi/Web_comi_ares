@@ -5083,14 +5083,14 @@ document.addEventListener('DOMContentLoaded', () => {
         const barsHtml = (stats.series || []).map(day => {
             const dObj = new Date(day.date + 'T12:00:00');
             const label = !isNaN(dObj.getTime()) ? WEEKDAYS_SHORT_EVENT[dObj.getDay()] : day.date.slice(-2);
-            const vH = Math.max(4, Math.round((day.views / maxBarVal) * 106));
-            const cH = Math.max(4, Math.round((day.clicks / maxBarVal) * 106));
+            const vPct = day.views > 0 ? Math.max(4, Math.round((day.views / maxBarVal) * 100)) : 2;
+            const cPct = day.clicks > 0 ? Math.max(4, Math.round((day.clicks / maxBarVal) * 100)) : 2;
             const tooltip = `${day.date}: ${day.views} impressions · ${day.clicks} clics`;
             return `
                 <div class="ov-chart-col" title="${window.db.escapeHTML(tooltip)}">
                     <div class="ov-chart-pair">
-                        <div class="ov-bar-views" style="height: ${vH}px;"></div>
-                        <div class="ov-bar-clicks" style="height: ${cH}px;"></div>
+                        <div class="ov-bar-views" style="height: ${vPct}%;"></div>
+                        <div class="ov-bar-clicks" style="height: ${cPct}%;"></div>
                     </div>
                     <span class="ov-chart-day">${label}</span>
                 </div>
