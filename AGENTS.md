@@ -758,7 +758,15 @@ Completat en PRE, verificat i pujat a `main` (PRO):
 
 ---
 
-## 51. Pròxim Pas
+## 51. Ampliació Visual del Manual de Gestió per a Socis — Captures, Infogrames i PDF (PRO)
+Completat i pujat a `main` (PRO):
+* **Desenvolupament complet de l'apartat 3.2 (Tasques)** a `docs/MANUAL_GESTIO_WEB_COMISSIO.md`: explicació pas a pas de les 4 columnes Kanban, anatomia de les targetes, les 4 vistes de treball (*Tauler*, *Llista*, *Cronograma*, *Venciments*), finestra central d'estil Asana amb autoguardat, subtasques navegables (`Obrir ›`), adjunts (`📎` i `Ctrl+V`), citacions `@usuari` amb safata d'avisos a *Inici* i cas pràctic real.
+* ** Infogrames i captures oficials (`docs/img/`)**: afegits dos infogrames visuals (`infograma-flux-kanban.png` i `infograma-anatomia-i-mencions.png`) i captures d'alta resolució de tots els fluxos de Tasques, Inici, Mode Fosc, Programació i Editor de Notícies.
+* **Manual PDF il·lustrat (`docs/MANUAL_GESTIO_WEB_COMISSIO.pdf`)**: regenerat en 10 pàgines amb totes les figures i infogrames integrats i optimitzat per compartir fàcilment amb els socis.
+
+---
+
+## 52. Pròxim Pas
 * Esperar noves instruccions de l'usuari.
 
 

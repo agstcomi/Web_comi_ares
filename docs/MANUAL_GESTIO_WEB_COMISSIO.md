@@ -38,7 +38,7 @@ Per entrar al panell privat, accediu a **`https://comiares.es/admin/`** i introd
 
 ### 3.1. Inici (Dashboard de Resum, Notificacions i Analítica)
 És la pantalla de benvinguda quan entreu al panell:
-* ** safata d'avisos de mencions (`@`)**: si algun company de la Comissió et cita amb `@ElTeuNom` (o `@Tots`) dins d'un comentari d'una tasca, apareixerà un avís blau destacat dalt de tot d'*Inici* (i un indicador `@N` al menú lateral). Des d'ací pots prémer **«Obrir tasca →»** per anar directament al comentari o marcar-lo com a llegit (`✓`). Quan obris la tasca, l'avís es marca com a llegit automàticament.
+* **Safata d'avisos de mencions (`@`)**: si algun company de la Comissió et cita amb `@ElTeuNom` (o `@Tots`) tant a la **descripció** com en un **comentari** d'una tasca o subtasca, apareixerà un avís blau destacat dalt de tot d'*Inici* (i un indicador `@N` al menú lateral). Des d'ací pots prémer **«OBRIR →»** per anar directament a la tasca o subtasca exacta, o marcar l'avís com a llegit (`✓`). En obrir la tasca, l'avís es marca com a llegit automàticament.
 * A la barra superior podeu alternar entre:
   * **Resum**: vista general amb el calendari del mes, els pròxims actes programats, l'estat en viu de les reserves dels productes oberts a la tenda i les tasques pendents.
   * **Analítica**: estadístiques pròpies de la web dels últims 7 dies (impressions de pàgina, visitants únics, percentatge d'ús des de mòbil vs. ordinador, pàgines més vistes i botons amb més clics).
@@ -47,26 +47,120 @@ Per entrar al panell privat, accediu a **`https://comiares.es/admin/`** i introd
 
 ---
 
-### 3.2. Tasques (Tauler Kanban i Finestra Emergent d'Estil Asana)
-Aquest apartat serveix perquè tota la Comissió s'organitze la faena sense perdre res pels grups de WhatsApp. Tots els canvis es sincronitzen **en temps real** entre tots els membres connectats.
+### 3.2. Tasques (Gestor Kanban, Subtasques, Adjunts i Citacions)
 
-* **Les 4 columnes del Tauler**:
-  1. **Per fer** (blau): tasques pendents de començar.
-  2. **En curs** (taronja): tasques que algú ja està fent.
-  3. **En revisió** (morat): tasques fetes que cal repassar o confirmar.
-  4. **Completades** (verd): faena acabada.
-* **Com moure tasques**: en ordinador, arrossegueu la targeta d'una columna a una altra (*drag & drop*) o reordeneu-la de dalt a baix. També podeu prémer la fletxeta `›` de la part superior dreta de la targeta per passar-la al següent estat.
-* **Finestra emergent central (pop-up d'estil Asana) i autoguardat**:
-  * Podeu crear una tasca ràpida prement **`+ Afegir tasca`** al peu de qualsevol columna, o prémer **`+ Nova tasca`** a dalt a la dreta.
-  * En fer clic damunt de qualsevol tasca s'obri al centre de la pantalla una finestra emergent tipus **Asana** on tots els canvis sobre una tasca existent **es guarden automàticament** (`✓ Guardat`):
-    * **Botó superior `✓ Marcar com a completada`**: permet donar per feta o reobrir la tasca amb un sol clic.
-    * **Responsable**: podeu assignar la tasca a **Tots (Comissió)** o a un soci concret.
-    * **Data de venciment (Calendari propi)**: en fer clic s'obri un calendari visual amb dreceres ràpides (**Hui**, **Demà**, **+7 dies** o **Esborrar**). La targeta mostrarà automàticament els dies restants (`4d`, `Hui` o en roig si ha vençut).
-    * **Estat, Àrea/Projecte i Etiquetes**: classifiqueu per esdeveniment (*Abrasa'm*, *Festes d'Agost*, *Tenda*...) i etiquetes de colors (*Logística*, *Tenda*, *Xarxes*, *Disseny*, *Música*, *Ajuntament*, *Economia*, *Urgent*).
-    * **Descripció amb mencions (`@`) i arxius adjunts (`📎`)**: afegiu detalls ampliats, citeu qualsevol company amb **`@nom`** (o el botó `@ Citar`) i adjunteu PDFs, excels, pressupostos o imatges amb **`Adjuntar arxiu`** (també podeu apegar captures de pantalla directament amb `Ctrl + V`).
-    * **Subtasques seleccionables (amb fitxa pròpia)**: dividiu una tasca gran en passos menuts (la barra i l'anell de `%` es calculen sols). **Podeu fer clic damunt de qualsevol subtasca (`Obrir ›`) per entrar dins d'ella** i assignar-li responsable, data límit, descripció, arxius adjunts i comentaris propis, tornant a la tasca principal des de la barra superior (`← Tasca principal`).
-    * **Comentaris amb `@nom` i arxius adjunts (`📎`)**: al peu de la finestra podeu escriure comentaris, adjuntar documents o fotos amb el botó **`Adjuntar`** i citar qualsevol soci escrivint **`@`** (o prement **`@ Citar soci`**). Tant si citeu algú en un comentari com en la descripció (d'una tasca o d'una subtasca), la persona citada rebrà una **notificació destacada a la pestanya d'Inici**.
-* **Altres vistes útils**: a la barra superior podeu canviar entre **Tauler**, **Llista**, **Cronograma** (ordenat per setmanes) i **Venciments** (només tasques amb data pròxima o vençuda), a més de filtrar per persona o buscar per paraula.
+L'apartat de **Tasques** (`/admin/#tasks`) és l'espai d'organització interna de la Comissió. Està pensat per substituir els missatges solts de WhatsApp —on sovint es perden pressupostos, telèfons o encàrrecs— per un tauler visual compartit. Qualsevol canvi fet des del mòbil o l'ordinador es desa al núvol i **es sincronitza en temps real** per a tota la resta de socis.
+
+---
+
+#### 3.2.1. Les 4 columnes del Tauler Kanban i lectura d'una targeta
+
+El tauler s'organitza d'esquerra a dreta seguint el recorregut natural de qualsevol faena de festes:
+
+![Infograma 1 — Cicle de vida d'una tasca al flux Kanban i anatomia d'una targeta](img/infograma-flux-kanban.png)
+
+1. **Per fer** *(barra blava)*: totes les idees, compres, tràmits o gestions pendents d'iniciar.
+2. **En curs** *(barra taronja)*: faenes que algun membre ja ha assumit i està gestionant.
+3. **En revisió** *(barra morada)*: faenes pràcticament llistes que necessiten el vistiplau de la resta (validar un pressupost amb tresoreria, aprovar un cartell abans d'imprimir, etc.).
+4. **Completades** *(barra verda)*: tasques finalitzades. Es conserven com a registre històric fins que decidiu netejar la columna.
+
+**Com moure i gestionar targetes sobre el tauler:**
+* **Arrossegar i amollar (*Drag & Drop*)**: en ordinador, agafeu qualsevol targeta i moveu-la d'una columna a una altra per canviar-ne l'estat, o col·loqueu-la més amunt o més avall dins de la mateixa columna per marcar quina va primer.
+* **Avanç ràpid amb un toc (`›`)**: a l'extrem superior dret de cada targeta hi ha una fletxeta (`›`) que passa la tasca a la columna següent sense haver d'arrossegar-la (molt pràctic des del mòbil).
+* **Reassignació ràpida des de la targeta**: si feu clic directament sobre el nom/avatar del responsable que ix a la targeta, podeu canviar qui s'encarrega de la faena al moment sense ni tan sols obrir la finestra. Les tasques assignades a tu es distingeixen amb una **vora fosca a l'esquerra**.
+* **Menú de columna (`+` i `⋮`)**: a la capçalera de cada columna teniu el botó `+` (per afegir una targeta directament en aquell estat) i el menú de tres punts `⋮`, que permet **ordenar la columna per data de venciment** o **buidar totes les tasques completades** d'un sol clic.
+
+![Vista real del Tauler Kanban amb les 4 columnes, filtres superiors i comptadors d'avisos](img/tasques-tauler-kanban.png)
+
+---
+
+#### 3.2.2. Les 4 vistes de treball i barra de filtres superiors
+
+Segons el moment de l'any, podeu canviar com es mostren les mateixes tasques des del selector superior esquerre:
+
+| Vista | Quan convé utilitzar-la? |
+| :--- | :--- |
+| **Tauler** | El dia a dia habitual per moure faenes entre *Per fer*, *En curs*, *En revisió* i *Completades*. |
+| **Llista** | Quan hi ha moltes tasques acumulades i voleu revisar-les en format taula compacta i marcar caselles ràpidament. |
+| **Cronograma** | Les setmanes prèvies a Festes d'Agost o a l'*Abrasa'm*, ja que agrupa les faenes per setmanes i dates per veure l'ordre temporal. |
+| **Venciments** | Per centrar-se únicament en les tasques urgents, les que vencen hui o les que porten retard (en roig). |
+
+A la part dreta disposeu d'un **resum en temps real** (*en total*, *en marxa*, *completades* i *assignades a tu*), un **cercador instantani** per títol, àrea o etiqueta, i el **filtre per persona** (*Tots els membres* o un soci concret) per veure només la faena d'un membre.
+
+---
+
+#### 3.2.3. Finestra emergent central (estil Asana) i autoguardat
+
+Per apuntar una tasca ràpida només amb el títol, premeu **`+ Afegir tasca`** al peu de qualsevol columna. Si voleu omplir tots els detalls des del principi, premeu el botó negre **`+ Nova tasca`** o feu clic damunt de qualsevol targeta existent.
+
+S'obrirà al **centre de la pantalla** una fitxa completa inspirada en Asana on **tot el que modifiqueu es guarda sol a l'instant** (veureu l'indicador `✓ Guardat` a la barra superior):
+
+![Finestra emergent central d'una tasca amb responsable, data, etiquetes, citació @Marc i arxius adjunts](img/tasques-popup-asana.png)
+
+* **Barra superior d'accions**:
+  * **`✓ Marcar com a completada`**: dóna la tasca per acabada (es posa en verd) o la torna a reobrir en qualsevol moment.
+  * **Icona de la paperera (`🗑️`)**: elimina definitivament la tasca si s'ha creat per error.
+* **Camps d'organització**:
+  * **Responsable**: trieu un soci concret de la llista d'usuaris actius o deixeu **Tots (Comissió)** quan siga una faena col·lectiva.
+  * **Data de venciment (Calendari visual propi)**: feu clic a la data per desplegar el calendari integrat de la web, que inclou botons ràpids per triar **Hui**, **Demà**, **+7 dies** o **Esborrar** sense haver de buscar pel mes.
+  * **Estat**: canvia la columna actual (*Per fer*, *En curs*, *En revisió*, *Completada*).
+  * **Àrea / Projecte**: permet agrupar la tasca dins d'un bloc o festa (*Festes d'Agost*, *Abrasa'm*, *Sant Antoni*, *Comunicació*, *Tenda*...). El camp suggereix automàticament els noms dels actes programats.
+  * **Etiquetes de colors**: podeu activar tantes etiquetes com calga (*Logística*, *Tenda*, *Xarxes*, *Disseny*, *Música*, *Ajuntament*, *Economia*, *Urgent*) per identificar el tipus de gestió al tauler.
+
+---
+
+#### 3.2.4. Subtasques navegables (fitxes completes dins d'una tasca)
+
+Quan una faena és gran (per exemple, *«Confirmar equip de so i il·luminació per a l'orquestra»*), no cal crear deu targetes soltes al tauler: podeu dividir-la en **Subtasques** dins de la mateixa fitxa. A mesura que aneu marcant caselles, la barra de progrés i el percentatge (`1/3 · 33%`, `2/3 · 67%`, `100%`) s'actualitzen automàticament a la targeta exterior.
+
+![Infograma 2 — Jerarquia de subtasques navegables i circuit d'avisos amb @nom i adjunts](img/infograma-anatomia-i-mencions.png)
+
+A més de marcar-les com a fetes, **cada subtasca és seleccionable i té la seua pròpia fitxa interna**:
+1. Dins del bloc **Subtasques**, passeu el ratolí o toqueu el botó **`Obrir ›`** (o el títol de la subtasca).
+2. La finestra central entrarà dins de la subtasca mostrant a dalt una barra de navegació (**`← Nom de la tasca principal / Subtasca`**).
+3. Dins de la subtasca podeu assignar un **responsable diferent** del de la tasca principal, posar-li una **data de venciment pròpia**, escriure la seua **descripció**, pujar **arxius adjunts propis** i mantenir un fil de **comentaris independent**.
+4. Per tornar a la tasca mare en qualsevol moment, feu clic a l'enllaç superior **`← Nom de la tasca principal`**.
+
+![Detall d'una subtasca oberta amb la barra superior de retorn i el calendari visual Bento desplegat](img/tasques-subtasca-calendari.png)
+
+---
+
+#### 3.2.5. Arxius adjunts (`📎`) i captures enganxades (`Ctrl + V`)
+
+Podeu adjuntar documents tant a la **Descripció** com als **Comentaris** (fins a **10 MB** per arxiu: PDFs, pressupostos, fulls d'Excel/CSV, documents Word o imatges JPG/PNG/WebP):
+
+* **Adjunts a la Descripció (`📎 Adjuntar arxiu`)**: pensats per als **documents fixos de referència** que tothom ha de tindre a mà en obrir la tasca (el pressupost oficial en PDF, el plànol d'ubicació de les barres, l'excels de menús o el cartell definitiu).
+* **Adjunts als Comentaris (`📎 Adjuntar`)**: ideals per a **lliuraments i respostes ràpides** durant la conversa (p. ex. *«Ací teniu la foto del quadre elèctric»* o *«Adjunte el justificant de pagament»*).
+* **Drecera amb `Ctrl + V` (`⌘ + V` en Mac)**: si feu una captura de pantalla a l'ordinador i l'apegueu directament mentre escriviu a la descripció o al comentari, l'arxiu es puja i s'adjunta tot sol.
+* Els PDFs i documents mostren una icona identificativa amb el seu pes i s'obrin en una pestanya nova en fer-hi clic; les imatges mostren una miniatura directa.
+
+![Secció inferior de la fitxa amb el llistat de subtasques navegables («Obrir ›») i el fil de comentaris](img/tasques-popup-subtasques-comentaris.png)
+
+---
+
+#### 3.2.6. Citacions `@usuari` i safata d'avisos a *Inici*
+
+Per avisar un company sense haver d'escriure-li per fora, escriviu el símbol **`@`** seguit del seu nom (o premeu els botons **`@ Citar`** / **`@ Citar soci`**). Es desplegarà un selector amb tots els membres actius del panell i l'opció especial **`@Tots`** (per avisar tota la Comissió alhora).
+
+* **On es pot citar?**: funciona exactament igual dins de la **Descripció** i dins dels **Comentaris**, tant en una **tasca principal** com dins de qualsevol **subtasca**.
+* **Com rep l'avís el soci citat?**:
+  1. Al menú lateral esquerre apareix un globus blau **`@N`** al costat d'**Inici** (i una notificació flotant si té el panell obert en aquell instant).
+  2. Dalt de tot de la pestanya **Inici** es mostra la **safata blava de mencions pendents** indicant qui t'ha citat, en quina tasca o subtasca ho ha fet i el text exacte amb el teu `@Nom` ressaltat.
+  3. En prémer **`OBRIR →`**, el panell salta directament a la tasca (o subtasca) corresponent i **marca l'avís com a llegit automàticament**. També podeu descartar avisos amb el botó `✓` o prémer *«Marcar totes com a llegides»*.
+
+![Safata blava d'avisos de citacions pendents a la part superior d'Inici i comptador @3 al menú lateral](img/tasques-mencions-inici.png)
+
+---
+
+#### 3.2.7. Exemple pràctic pas a pas per a la Comissió
+
+Imaginem que cal preparar la **contractació i muntatge de l'orquestra** per a les Festes d'Agost:
+
+1. **Crear la tasca mare**: un soci entra a *Tasques → + Nova tasca*, escriu *«Confirmar equip de so i il·luminació per a l'orquestra»*, tria l'àrea *Festes d'Agost*, marca les etiquetes *Música* i *Logística*, posa la data límit al calendari i puja a la descripció el PDF del pressupost (`📎 Adjuntar arxiu`).
+2. **Repartir la faena en subtasques**: dins de *Subtasques*, afegeix tres passos concrets: *«Demanar clau del quadre elèctric»*, *«Preparar camerinos i sopar dels músics»* i *«Coordinar prova de so a les 18:00h»*.
+3. **Delegar cada detall**: prem **`Obrir ›`** en la subtasca dels camerinos, li l'assigna a *Laura* amb data límit pel divendres, hi adjunta l'Excel amb les necessitats del grup i escriu a la descripció: *«@Andreu porta la factura per a tresoreria»*.
+4. **Rebre l'avís i conversar**: quan *Andreu* entra al panell, veu dalt de tot d'*Inici* l'avís blau de la citació, prem **`OBRIR →`**, revisa la subtasca i respon al comentari adjuntant el comprovant.
+5. **Tancar la faena**: el dia de l'actuació, a mesura que cada soci marca la seua subtasca com a feta des del mòbil, la targeta arriba al **100%** i es passa a **Completades**.
 
 ---
 
