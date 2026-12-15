@@ -298,13 +298,21 @@
         const publicNewsList = (newsList || []).filter(item => (item.status || 'published') !== 'draft');
         
         if (publicNewsList && publicNewsList.length > 0) {
+            const isEsHome = window.location.pathname.includes('/es/');
+            const readMoreLabel = isEsHome ? 'Leer más' : 'Llegir més';
             newsContainer.innerHTML = publicNewsList.slice(0, 3).map((item, idx) => {
-            const plainContent = stripHTML(item.content);
-            const excerpt = item.subtitle || (plainContent.length > 100 ? plainContent.substring(0, 100) + '...' : plainContent);
-            const escTitle = window.db.escapeHTML(item.title);
+            const itemTitle = isEsHome && item.title_es ? item.title_es : item.title;
+            const itemSubtitle = isEsHome && item.subtitle_es ? item.subtitle_es : item.subtitle;
+            const itemContent = isEsHome && item.content_es ? item.content_es : item.content;
+            const itemAlt = isEsHome && item.image_alt_es ? item.image_alt_es : item.image_alt;
+            const itemSlug = isEsHome && item.slug_es ? item.slug_es : item.slug;
+            const plainContent = stripHTML(itemContent);
+            const excerpt = itemSubtitle || (plainContent.length > 100 ? plainContent.substring(0, 100) + '...' : plainContent);
+            const escTitle = window.db.escapeHTML(itemTitle);
             const escExcerpt = window.db.escapeHTML(excerpt);
-            const escAlt = item.image_alt ? window.db.escapeHTML(item.image_alt) : escTitle;
-            const articleUrl = item.slug ? `noticies?slug=${item.slug}` : `noticies?id=${item.id}`;
+            const escAlt = itemAlt ? window.db.escapeHTML(itemAlt) : escTitle;
+            const newsPrefix = isEsHome ? '/es/noticies' : '/noticies';
+            const articleUrl = itemSlug ? `${newsPrefix}/${itemSlug}/` : `${newsPrefix}?id=${item.id}`;
             return `
                 <article class="news-card animate-fade-in-up" style="cursor: pointer; transition-delay: ${idx * 0.05}s;" onclick="window.location.href='${articleUrl}'">
                 <div class="news-img-wrapper">
@@ -314,13 +322,15 @@
                     <span class="news-date">${formatNewsDate(item.created_at)}</span>
                     <h3 class="news-title" style="margin-top: 0.5rem; margin-bottom: 0.5rem;">${escTitle}</h3>
                     <p class="news-excerpt" style="display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.4; font-size: 0.9rem;">${escExcerpt}</p>
-                    <a href="${articleUrl}" class="news-more" style="margin-top: auto;">Llegir més <i data-lucide="arrow-right" style="width: 14px; height: 14px;"></i></a>
+                    <a href="${articleUrl}" class="news-more" style="margin-top: auto;">${readMoreLabel} <i data-lucide="arrow-right" style="width: 14px; height: 14px;"></i></a>
                 </div>
                 </article>
             `;
             }).join('');
         } else {
-            newsContainer.innerHTML = '<div style="grid-column: 1/-1; text-align: center; padding: 2rem; color: var(--text-muted);">No hi ha notícies publicades actualment.</div>';
+            const isEsHome = window.location.pathname.includes('/es/');
+            const emptyNewsMsg = isEsHome ? 'No hay noticias publicadas actualmente.' : 'No hi ha notícies publicades actualment.';
+            newsContainer.innerHTML = `<div style="grid-column: 1/-1; text-align: center; padding: 2rem; color: var(--text-muted);">${emptyNewsMsg}</div>`;
         }
 
         // Load Events (Max 3 upcoming)
@@ -361,6 +371,8 @@
                         const escLoc = window.db.escapeHTML(isEs ? (item.location_es || item.location) : item.location);
                         const escId = window.db.escapeHTML(item.id);
                         const formattedDate = formatDate(item.date);
+                        const formattedTime = window.formatEventTime ? window.formatEventTime(item.time, isEs) : `${item.time}h`;
+                        const escTime = window.db.escapeHTML(formattedTime);
                         return `
                             <div class="home-event-card animate-fade-in-up" data-id="${escId}" style="transition-delay: ${idx * 0.05}s;" onclick="window.location.href='${isEs ? '/es/' : ''}programacio'">
                             <div class="event-title-row">
@@ -372,7 +384,7 @@
                             ${escDesc ? `<p class="event-desc">${escDesc}</p>` : ''}
                             <div class="event-footer">
                                 <div class="event-meta">
-                                <span class="event-date-time">${formattedDate} — ${item.time}h</span>
+                                <span class="event-date-time">${formattedDate} — ${escTime}</span>
                                 <div class="event-location">
                                     <i data-lucide="map-pin" style="width: 12px; height: 12px;"></i>
                                     <span>${escLoc}</span>
@@ -503,16 +515,18 @@
     }
 
     function formatDate(dateStr) {
+        const isEs = window.location.pathname.includes('/es/');
         const options = { day: 'numeric', month: 'short' };
-        const date = new Date(dateStr);
-        return date.toLocaleDateString('ca-ES', options).toUpperCase();
+        const date = new Date(dateStr + 'T12:00:00');
+        return date.toLocaleDateString(isEs ? 'es-ES' : 'ca-ES', options).toUpperCase();
     }
 
     function formatNewsDate(dateStr) {
         if (!dateStr) return '';
+        const isEs = window.location.pathname.includes('/es/');
         const options = { day: 'numeric', month: 'long', year: 'numeric' };
         const date = new Date(dateStr);
-        return date.toLocaleDateString('ca-ES', options);
+        return date.toLocaleDateString(isEs ? 'es-ES' : 'ca-ES', options);
     }
 
     function stripHTML(html) {

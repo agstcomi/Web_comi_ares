@@ -761,12 +761,32 @@ Completat en PRE, verificat i pujat a `main` (PRO):
 ## 51. Ampliació Visual del Manual de Gestió per a Socis — Captures, Infogrames i PDF (PRO)
 Completat i pujat a `main` (PRO):
 * **Desenvolupament complet de l'apartat 3.2 (Tasques)** a `docs/MANUAL_GESTIO_WEB_COMISSIO.md`: explicació pas a pas de les 4 columnes Kanban, anatomia de les targetes, les 4 vistes de treball (*Tauler*, *Llista*, *Cronograma*, *Venciments*), finestra central d'estil Asana amb autoguardat, subtasques navegables (`Obrir ›`), adjunts (`📎` i `Ctrl+V`), citacions `@usuari` amb safata d'avisos a *Inici* i cas pràctic real.
-* ** Infogrames i captures oficials (`docs/img/`)**: afegits dos infogrames visuals (`infograma-flux-kanban.png` i `infograma-anatomia-i-mencions.png`) i captures d'alta resolució de tots els fluxos de Tasques, Inici, Mode Fosc, Programació i Editor de Notícies.
+* **Infogrames i captures oficials (`docs/img/`)**: afegits dos infogrames visuals (`infograma-flux-kanban.png` i `infograma-anatomia-i-mencions.png`) i captures d'alta resolució de tots els fluxos de Tasques, Inici, Mode Fosc, Programació i Editor de Notícies.
 * **Manual PDF il·lustrat (`docs/MANUAL_GESTIO_WEB_COMISSIO.pdf`)**: regenerat en 10 pàgines amb totes les figures i infogrames integrats i optimitzat per compartir fàcilment amb els socis.
 
 ---
 
-## 52. Pròxim Pas
+## 52. Estil Visual de Productes amb Reserves Desactivades a la Tenda (PRO)
+Completat i pujat a `main` (PRO):
+* **Etiqueta única per a productes tancats o esgotats (`public/tenda.html`, `public/es/tenda.html`, `public/tenda/index.html`, `public/es/tenda/index.html`)**:
+  - Eliminada la duplicitat d'etiquetes a les targetes de productes amb reserves desactivades (`status !== 'open'`): ara només es mostra una única etiqueta superior (`🔒 Reserves Tancades` / `🔒 Reservas Cerradas`, o `🔒 Esgotat` / `🔒 Agotado`) sense repetir l'estat al costat del preu.
+  - Ocultat el botó circular d'acció (`.product-card-cta`) en productes sense reserves actives.
+* **Aspecte visual realment «desactivat» (`.product-card.is-closed`)**:
+  - Aplicat filtre de desaturació (`grayscale(80%)`) i opacitat reduïda (`0.56` a la imatge i `0.55` a la informació), vora i ombra suaus i hover discret sense elevació ni zoom, mantenint llegible l'etiqueta única d'estat.
+  - Actualitzades també les targetes estàtiques inicials de fallback per evitar parpelleigs abans de la càrrega dinàmica i actualitzat el manual `docs/MANUAL_GESTIO_WEB_COMISSIO.md`.
+
+---
+
+## 53. Notícia i Programació de la Nit de Cap d'Any 2026/27 (PRO)
+Completat i pujat a `main` (PRO):
+* **Imatges a Supabase Storage (`photos`)**: pujades tant una portada horitzontal 16:9 adaptada del cartell (`cap-dany-2026-27-cover.jpg`) com el cartell complet original (`cap-dany-2026-27-cartell.jpg`, inclòs com a imatge addicional amb `alt` bilingüe).
+* **Notícia bilingüe sincronitzada a Supabase (`news-cap-dany-2026-27`)**: publicada en valencià (`nit-de-cap-dany-2026-27-ares-del-maestrat`) i castellà (`nochevieja-2026-27-ares-del-maestrat`), directament editable des de `/admin`, incloent el tardeo de l'Hotel d'Ares, el Sopar de Pa i Porta (21:30 h) amb concurs de decoració de taules premiat amb una cistella de la Tenda d'Ares, les campanades (23:45 h) i la Discocomi (00:15 h).
+* **Programació del 31/12/2026 sincronitzada a Supabase (`events`)**: substituït l'esdeveniment provisional `event-1795956151056` i creats els 4 actes bilingües (`Vesprada` Tardeo a l'Hotel d'Ares, `21:30` Sopar de Pa i Porta + concurs, `23:45` Campanades a la Plaça de l'Església i `00:15` Discocomi al Local Multiús).
+* **Suport d'hores orientatives i notícies bilingües a Home**: actualitzats `public/js/db.js`, `public/js/programacio.js`, `public/js/home.js`, `scripts/generate-news.js` (i cache-busting en `index.html`, `es/index.html`, `programacio.html` i `es/programacio.html`) per a ordenar i formatar correctament hores orientatives (`Vesprada` / `Por la tarde`) i mostrar les notícies en castellà a `/es/index.html`. Actualitzat `docs/MANUAL_GESTIO_WEB_COMISSIO.md` i regenerats els fitxers estàtics amb `node scripts/generate-news.js`.
+
+---
+
+## 54. Pròxim Pas
 * Esperar noves instruccions de l'usuari.
 
 

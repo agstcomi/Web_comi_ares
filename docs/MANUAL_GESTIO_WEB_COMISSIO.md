@@ -186,7 +186,7 @@ Des d'ací es publiquen totes les novetats i comunicats oficials. En prémer **�
 ### 3.4. Programació (Programa d'actes)
 Permet gestionar tots els actes de festes patronals, jornades, Sant Antoni, etc.
 
-* **Afegir o editar un acte**: premeu **«Afegir Acte»**, ompliu el nom en valencià, data (mitjançant el calendari visual Bento amb dreceres ràpides), hora d'inici, localització, categories, foto opcional, resum curt (el que es veu al llistat) i informació ampliada (el que es veu en obrir el detall de l'acte). Premeu **«Traduir al Castellà»** a dalt del formulari per omplir automàticament els camps en castellà.
+* **Afegir o editar un acte**: premeu **«Afegir Acte»**, ompliu el nom en valencià, data (mitjançant el calendari visual Bento amb dreceres ràpides), hora d'inici (en format `HH:MM`, p. ex. `21:30`, o orientativa com `Vesprada` / `Matí` si l'hora exacta encara no està confirmada), localització, categories, foto opcional, resum curt (el que es veu al llistat) i informació ampliada (el que es veu en obrir el detall de l'acte). Premeu **«Traduir al Castellà»** a dalt del formulari per omplir automàticament els camps en castellà.
 * **Calendari de filtres**: feu clic en qualsevol dia marcat amb puntet al calendari Bento de l'esquerra per veure només els actes d'aquell dia; premeu *«Tots els actes»* per tornar a veure el llistat sencer.
 * **Colors i etiquetes de categoria**: a la part inferior de la pàgina podeu prémer **«Crear Etiqueta»** per afegir noves categories o triar el color de fons i de text de cada etiqueta, i prémer **«Guardar Colors»**.
 
@@ -200,7 +200,7 @@ Ací controleu tots els productes que apareixen a `/tenda/`:
 * **Crear o editar producte**: nom, slug, preu, estat de reserves (*Reserves Obertes*, *Reserves Tancades* o *Esgotat*), visibilitat, categoria (ex. *Roba*, *Complements*, *Menjars*), foto principal, fotos extra de galeria i descripció en ambdós idiomes.
 * **Botons ràpids de cada producte**:
   * **Fletxes `↑` / `↓`**: canvien l'ordre en què es mostren els productes (nota: a la web pública els productes amb *Reserves Obertes* sempre es prioritzen davant dels tancats).
-  * **Cadenat (`🔒` / `🔓`)**: tanca o obri les reserves del producte amb un sol clic. Quan un producte està tancat, la web bloqueja totalment noves comandes.
+  * **Cadenat (`🔒` / `🔓`)**: tanca o obri les reserves del producte amb un sol clic. Quan un producte té les reserves tancades o està esgotat, a la tenda pública es mostra amb una única etiqueta d'estat i un aspecte desaturat i amb opacitat reduïda per indicar clarament que està desactivat, i la web bloqueja totalment noves comandes.
   * **Ull (`👁️`)**: oculta temporalment el producte de la tenda pública sense esborrar-lo, o el torna a fer visible.
   * **Llapis / Paperera**: edita la fitxa o elimina el producte.
 

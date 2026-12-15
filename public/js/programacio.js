@@ -44,7 +44,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const schemaEvents = eventsToSchema.map(ev => {
             const title = isEs ? (ev.title_es || ev.title) : ev.title;
             const desc = isEs ? (ev.description_es || ev.description) : ev.description;
-            const startDateTime = ev.time ? `${ev.date}T${ev.time}:00` : ev.date;
+            const timeMatch = String(ev.time || '').trim().match(/^(\d{1,2}):(\d{2})$/);
+            const resolvedTime = timeMatch
+                ? `${String(timeMatch[1]).padStart(2, '0')}:${timeMatch[2]}`
+                : (String(ev.time || '').toLowerCase().includes('vesprada') || String(ev.time || '').toLowerCase().includes('tarde')
+                    ? '17:00'
+                    : (String(ev.time || '').toLowerCase().includes('matí') || String(ev.time || '').toLowerCase().includes('mañana') ? '10:00' : ''));
+            const startDateTime = resolvedTime ? `${ev.date}T${resolvedTime}:00` : ev.date;
             return {
                 "@type": "Event",
                 "name": title,
@@ -331,7 +337,8 @@ document.addEventListener('DOMContentLoaded', () => {
                             const loc = isEs && event.location_es ? event.location_es : event.location;
 
                             const escTitle = window.db.escapeHTML(title);
-                            const escTime = window.db.escapeHTML(event.time);
+                            const formattedTime = window.formatEventTime ? window.formatEventTime(event.time, isEs) : `${event.time} h`;
+                            const escTime = window.db.escapeHTML(formattedTime);
                             const escDesc = window.db.escapeHTML(desc || '');
                             const escLoc = window.db.escapeHTML(loc || '');
                             const escId = window.db.escapeHTML(event.id);
@@ -346,7 +353,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                             </div>
                                         </div>
                                         <div class="event-meta-row">
-                                            <span class="event-meta-time">${escTime} h</span>
+                                            <span class="event-meta-time">${escTime}</span>
                                             <span class="event-meta-separator">•</span>
                                             <div class="event-meta-location">
                                                 <i data-lucide="map-pin" style="width: 12px; height: 12px;"></i>
@@ -438,14 +445,23 @@ document.addEventListener('DOMContentLoaded', () => {
         const isEs = window.location.pathname.includes('/es/');
 
         events.forEach(e => {
-            // Parse date
+            // Parse date & time safely (supports descriptive times like "Vesprada")
             const dateParts = e.date.split('-');
-            const timeParts = e.time.split(':');
+            const rawTime = String(e.time || '').trim();
+            const timeMatch = rawTime.match(/^(\d{1,2}):(\d{2})$/);
+            let hour = '12';
+            let minute = '00';
+            if (timeMatch) {
+                hour = String(timeMatch[1]).padStart(2, '0');
+                minute = timeMatch[2];
+            } else if (rawTime.toLowerCase().includes('vesprada') || rawTime.toLowerCase().includes('tarde')) {
+                hour = '17';
+            } else if (rawTime.toLowerCase().includes('matí') || rawTime.toLowerCase().includes('mañana')) {
+                hour = '10';
+            }
             const year = dateParts[0];
             const month = dateParts[1];
             const day = dateParts[2];
-            const hour = timeParts[0] || '00';
-            const minute = timeParts[1] || '00';
             
             const dtStart = `${year}${month}${day}T${hour}${minute}00`;
             
@@ -647,7 +663,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const loc = isEs && event.location_es ? event.location_es : event.location;
 
         const escTitle = window.db.escapeHTML(title);
-        const escTime = window.db.escapeHTML(event.time);
+        const formattedModalTime = window.formatEventTime ? window.formatEventTime(event.time, isEs) : `${event.time}h`;
+        const escTime = window.db.escapeHTML(formattedModalTime);
         const escDate = formatFullDate(event.date);
         const escDesc = window.db.escapeHTML(desc || '');
         const sanitizedLongDesc = window.db.sanitizeHTML(longDesc || '');
@@ -690,7 +707,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div style="display: flex; gap: 0.25rem; flex-wrap: wrap;">
                     ${window.renderCategoryBadges(event.category, 'margin-top: 0;')}
                 </div>
-                <span style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 700;">${escDate} — ${escTime}h</span>
+                <span style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 700;">${escDate} — ${escTime}</span>
             </div>
             <h2 style="font-family: var(--font-heading); font-size: 1.75rem; margin-bottom: 1rem; color: var(--text-primary); text-transform: uppercase;">${escTitle}</h2>
             

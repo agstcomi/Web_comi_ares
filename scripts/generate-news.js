@@ -1553,19 +1553,33 @@ async function main() {
         const desc = isEs && event.description_es ? event.description_es : event.description;
         const loc = isEs && event.location_es ? event.location_es : event.location;
 
-        const startIso = `${event.date}T${event.time}:00+02:00`;
+        const rawTime = String(event.time || '').trim();
+        const timeMatch = rawTime.match(/^(\d{1,2}):(\d{2})$/);
+        let startHour = 12;
+        let startMinute = '00';
+        if (timeMatch) {
+          startHour = parseInt(timeMatch[1], 10);
+          startMinute = timeMatch[2];
+        } else if (rawTime.toLowerCase().includes('vesprada') || rawTime.toLowerCase().includes('tarde')) {
+          startHour = 17;
+        } else if (rawTime.toLowerCase().includes('matí') || rawTime.toLowerCase().includes('mañana')) {
+          startHour = 10;
+        }
+        const startHourStr = String(startHour).padStart(2, '0');
+        const monthNum = parseInt(String(event.date || '').split('-')[1] || '1', 10);
+        const tzOffset = (monthNum >= 4 && monthNum <= 10) ? '+02:00' : '+01:00';
+        const startIso = `${event.date}T${startHourStr}:${startMinute}:00${tzOffset}`;
         
-        let endHour = parseInt(event.time.split(':')[0]) + 2;
+        let endHour = startHour + 2;
         let endDateStr = event.date;
         if (endHour >= 24) {
           endHour = endHour - 24;
-          const dateObj = new Date(event.date);
-          dateObj.setDate(dateObj.getDate() + 1);
+          const dateObj = new Date(event.date + 'T12:00:00Z');
+          dateObj.setUTCDate(dateObj.getUTCDate() + 1);
           endDateStr = dateObj.toISOString().split('T')[0];
         }
         const endHourStr = String(endHour).padStart(2, '0');
-        const endMinuteStr = event.time.split(':')[1] || '00';
-        const endIso = `${endDateStr}T${endHourStr}:${endMinuteStr}:00+02:00`;
+        const endIso = `${endDateStr}T${endHourStr}:${startMinute}:00${tzOffset}`;
 
         return {
           "@context": "https://schema.org",

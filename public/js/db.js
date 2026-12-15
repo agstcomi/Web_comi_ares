@@ -1738,17 +1738,26 @@ class AppDatabase {
 
         const getSortTime = (t) => {
             if (!t) return '99:99';
-            const m = t.match(/^(\d{2}):(\d{2})$/);
+            const trimmed = String(t).trim();
+            const m = trimmed.match(/^(\d{1,2}):(\d{2})$/);
             if (m) {
                 let hh = parseInt(m[1], 10);
                 if (hh < 6) {
                     return `${hh + 24}:${m[2]}`;
                 }
+                return `${String(hh).padStart(2, '0')}:${m[2]}`;
             }
-            if (t.toLowerCase().includes('acabar') || t.toLowerCase().includes('després')) {
+            const lower = trimmed.toLowerCase();
+            if (lower.includes('matí') || lower.includes('mati') || lower.includes('mañana')) {
+                return '10:00';
+            }
+            if (lower.includes('vesprada') || lower.includes('tarde')) {
+                return '17:00';
+            }
+            if (lower.includes('acabar') || lower.includes('després') || lower.includes('despues')) {
                 return '23:59';
             }
-            return t;
+            return trimmed;
         };
 
         // Sort events chronologically (date ascending, time ascending)
@@ -1778,17 +1787,26 @@ class AppDatabase {
         const events = await this.getAllIDB('events');
         const getSortTime = (t) => {
             if (!t) return '99:99';
-            const m = t.match(/^(\d{2}):(\d{2})$/);
+            const trimmed = String(t).trim();
+            const m = trimmed.match(/^(\d{1,2}):(\d{2})$/);
             if (m) {
                 let hh = parseInt(m[1], 10);
                 if (hh < 6) {
                     return `${hh + 24}:${m[2]}`;
                 }
+                return `${String(hh).padStart(2, '0')}:${m[2]}`;
             }
-            if (t.toLowerCase().includes('acabar') || t.toLowerCase().includes('després')) {
+            const lower = trimmed.toLowerCase();
+            if (lower.includes('matí') || lower.includes('mati') || lower.includes('mañana')) {
+                return '10:00';
+            }
+            if (lower.includes('vesprada') || lower.includes('tarde')) {
+                return '17:00';
+            }
+            if (lower.includes('acabar') || lower.includes('després') || lower.includes('despues')) {
                 return '23:59';
             }
-            return t;
+            return trimmed;
         };
         const validEvents = events.filter(e => !this.isConfigEvent(e));
         return validEvents.sort((a, b) => {
@@ -3504,6 +3522,27 @@ window.getCategoryName = function(category) {
     
     // Capitalize first letter as fallback
     return category.charAt(0).toUpperCase() + category.slice(1);
+};
+
+// Format event time cleanly for both HH:MM and descriptive labels (e.g. "Vesprada")
+window.formatEventTime = function(timeStr, isEs = null) {
+    if (!timeStr) return '';
+    const trimmed = String(timeStr).trim();
+    if (/^\d{1,2}:\d{2}$/.test(trimmed)) {
+        return `${trimmed} h`;
+    }
+    const es = isEs === null ? window.location.pathname.includes('/es/') : Boolean(isEs);
+    const lower = trimmed.toLowerCase();
+    if (es) {
+        if (lower === 'vesprada' || lower === 'per la vesprada') return 'Por la tarde';
+        if (lower === 'matí' || lower === 'mati' || lower === 'pel matí') return 'Por la mañana';
+        if (lower === 'nit' || lower === 'per la nit') return 'Por la noche';
+    } else {
+        if (lower === 'por la tarde' || lower === 'tarde') return 'Vesprada';
+        if (lower === 'por la mañana' || lower === 'mañana') return 'Matí';
+        if (lower === 'por la noche' || lower === 'noche') return 'Nit';
+    }
+    return trimmed;
 };
 
 // Render category badges supporting comma-separated list of tags
